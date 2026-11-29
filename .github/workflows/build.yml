@@ -1,0 +1,23 @@
+name: Build check
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build test package
+        shell: pwsh
+        run: ./scripts/build-release.ps1 -Version v0.0.0-test
+
+      - name: Inspect archive
+        shell: pwsh
+        run: |
+          Get-ChildItem dist | Format-Table Name, Length
+          Get-Content dist/*.sha256

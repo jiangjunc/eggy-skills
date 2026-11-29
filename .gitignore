@@ -1,0 +1,20 @@
+# 发行产物
+dist/
+*.zip
+
+# 系统 / 编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+
+# Python / Node（仓库本身不需要，防误提交）
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+
+# IDE
+.vscode/
+.idea/

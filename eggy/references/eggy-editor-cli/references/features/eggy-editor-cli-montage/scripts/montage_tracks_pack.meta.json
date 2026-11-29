@@ -1,0 +1,14 @@
+{
+ "bytes_gzip": 5135,
+ "bytes_raw": 37748,
+ "counts": {
+  "child_edges": 203,
+  "frame_modes": 70,
+  "parents_with_children": 43,
+  "tracks": 71,
+  "tracks_with_fields": 5
+ },
+ "generated_at": "2026-10-09T20:07:15+0800",
+ "generated_from": "out/track_reference.json + out/schema.json",
+ "name": "montage_tracks"
+}

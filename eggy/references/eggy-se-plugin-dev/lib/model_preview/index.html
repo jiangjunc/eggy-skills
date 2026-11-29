@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <title>模型预览</title>
+  <!-- qwebchannel.js 由后端自动注入，无需手动引入 -->
+  <script src="./orbit-camera.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Consolas", "Monaco", monospace;
+      background: #1a1a1a;
+      color: #d4d4d4;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── 顶部工具栏 ── */
+    #toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background: #252526;
+      border-bottom: 1px solid #3c3c3c;
+      flex-shrink: 0;
+    }
+
+    #toolbar h1 {
+      font-size: 14px;
+      font-weight: bold;
+      color: #cccccc;
+      margin-right: auto;
+    }
+
+    #status-bar {
+      font-size: 12px;
+      color: #888;
+    }
+
+    #status-bar.error { color: #f44747; }
+    #status-bar.ok    { color: #4ec9b0; }
+
+    /* ── 预览面板（主体） ── */
+    #preview-panel {
+      flex: 1;
+      margin: 12px 16px;
+      padding: 16px;
+      background: #1e1e1e;
+      border: 1px solid #444;
+      border-radius: 4px;
+      outline: none;
+      user-select: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .preview-hint {
+      font-size: 11px;
+      color: #555;
+      margin-bottom: 2px;
+    }
+
+    .preview-hint span { color: #4ec9b0; }
+
+    /* ── 输入行 ── */
+    .preview-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .preview-row label {
+      font-size: 12px;
+      color: #9cdcfe;
+      flex-shrink: 0;
+      width: 60px;
+    }
+
+    .preview-row input[type="text"] {
+      flex: 1;
+      padding: 5px 8px;
+      background: #3c3c3c;
+      border: 1px solid #555;
+      border-radius: 3px;
+      color: #d4d4d4;
+      font-size: 12px;
+      outline: none;
+      font-family: "Consolas", monospace;
+    }
+
+    .preview-row input[type="text"]:focus { border-color: #007acc; }
+
+    .preview-row select {
+      flex: 1;
+      padding: 5px 8px;
+      background: #3c3c3c;
+      border: 1px solid #555;
+      border-radius: 3px;
+      color: #d4d4d4;
+      font-size: 12px;
+      outline: none;
+      font-family: "Consolas", monospace;
+      cursor: pointer;
+    }
+
+    .preview-row select:focus { border-color: #007acc; }
+
+    .preview-row select option {
+      background: #2d2d2d;
+      color: #d4d4d4;
+    }
+
+    /* ── 按钮 ── */
+    .btn {
+      padding: 5px 12px;
+      border: none;
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 12px;
+      flex-shrink: 0;
+      color: #fff;
+    }
+
+    .btn-primary   { background: #0e639c; }
+    .btn-primary:hover { background: #1177bb; }
+    .btn-danger    { background: #6a1212; }
+    .btn-danger:hover  { background: #8c1a1a; }
+
+    /* ── 分割线 ── */
+    .divider {
+      border: none;
+      border-top: 1px solid #333;
+      margin: 4px 0;
+    }
+
+    /* ── 操作提示区 ── */
+    #controls-hint {
+      font-size: 11px;
+      color: #555;
+      line-height: 1.8;
+    }
+
+    #controls-hint b { color: #888; }
+
+    /* ── Canvas 渲染区域 ── */
+    #canvas-container {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0d0d0d;
+      border: 1px solid #333;
+      border-radius: 4px;
+      min-height: 300px;
+      outline: none;
+      cursor: grab;
+    }
+
+    #canvas-container:focus {
+      border-color: #007acc;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    #preview-canvas {
+      max-width: 100%;
+      max-height: 100%;
+      image-rendering: pixelated;
+    }
+
+    #canvas-overlay {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10px;
+      color: #444;
+      pointer-events: none;
+    }
+
+    #frame-info {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      font-size: 10px;
+      color: #4ec9b0;
+      background: rgba(0, 0, 0, 0.5);
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+
+    #control-area {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- 顶部工具栏 -->
+<div id="toolbar">
+  <h1>🎬 模型 / 特效预览</h1>
+  <span id="status-bar">正在连接后端...</span>
+  <button class="btn btn-primary" onclick="toggleDebugPanel()" style="margin-left:auto;font-size:11px;padding:3px 8px;">调试日志</button>
+  <a href="#" onclick="goBackHome(); return false;"
+     style="font-size:12px;color:#5a8fc2;text-decoration:none;opacity:0.7;margin-left:4px;">← 返回</a>
+</div>
+<script>
+function goBackHome() {
+    if (window.backend) { _navigateHome(); }
+    else { document.addEventListener('backendReady', function() { _navigateHome(); }); }
+}
+function _navigateHome() {
+    try {
+        window.backend.listHtmlFiles(function(result) {
+            if (result && result.success && result.result && result.result.length > 0) {
+                var p = result.result[0].path.replace(/\\/g, '/');
+                var dir = p.substring(0, p.lastIndexOf('/')); 
+                var parent = dir.substring(0, dir.lastIndexOf('/'));  
+                window.backend.navigateTo(parent + '/index.html', function() {});
+            }
+        });
+    } catch(e) { console.error('goBackHome error', e); }
+}
+</script>
+
+<!-- 预览主面板 -->
+<div id="preview-panel">
+
+  <!-- 控制区域 -->
+  <div id="control-area">
+    <!-- 预设类型选择 -->
+    <div class="preview-row">
+      <label>预览类型</label>
+      <select id="select-type" onchange="onTypeChange()">
+        <option value="model">模型 (gim)</option>
+        <option value="sfx">特效 (sfx)</option>
+      </select>
+    </div>
+
+    <!-- 预设选择 -->
+    <div class="preview-row">
+      <label>选择预设</label>
+      <select id="select-preset">
+        <!-- 动态填充 -->
+      </select>
+      <button class="btn btn-primary" onclick="previewSelected()">预览</button>
+      <button class="btn btn-danger" onclick="clearPreview()">清除</button>
+    </div>
+
+    <!-- 自定义路径（可选） -->
+    <!-- <div class="preview-row" id="custom-path-row">
+      <label>自定义路径</label>
+      <input type="text" id="input-custom-path" placeholder="或输入自定义路径..." />
+      <button class="btn btn-primary" onclick="previewCustomPath()">预览</button>
+    </div> -->
+  </div>
+
+  <hr class="divider" />
+
+  <!-- Canvas 渲染区域 -->
+  <div id="canvas-container" tabindex="0">
+    <canvas id="preview-canvas" width="512" height="512"></canvas>
+    <div id="canvas-overlay">
+      <span>左键移动 | 右键旋转 | 滚轮缩放</span>
+    </div>
+    <div id="frame-info">FPS: --</div>
+  </div>
+
+</div>
+
+<!-- 调试日志面板 -->
+<div id="debug-panel" style="display:none;margin:0 16px 12px;padding:10px;background:#0d0d0d;border:1px solid #333;border-radius:4px;max-height:200px;overflow-y:auto;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+    <span style="font-size:12px;color:#888;">📋 调试日志</span>
+    <button onclick="clearDebugLog()" style="font-size:10px;padding:2px 6px;background:#333;color:#888;border:none;border-radius:3px;cursor:pointer;">清除</button>
+  </div>
+  <div id="debug-log" style="font-size:11px;font-family:monospace;color:#888;white-space:pre-wrap;word-break:break-all;"></div>
+</div>
+
+<script>
+  var backend = null;
+  var orbitCamera = null;
+
+  // ══════════════════════════════════════════════════════════════════
+  // 预设数据
+  // ══════════════════════════════════════════════════════════════════
+  var PRESETS = {
+    model: [
+      { name: '小黄 (蛋仔)', path: 'char/danzai01_lod/danzai01_lod.gim' },
+      { name: '方块', path: 'props/common/model/ugc_jcti/ugc_fkuai/ugc_fkuai.gim' }
+    ],
+    sfx: [
+      { name: '水花', path: 'effect/moba/xyd/eff_xyd_hit_v03.sfx' },
+      { name: '光环', path: 'effect/props/toy/eff_zj_idle_v03.sfx' },
+      { name: '火焰', path: 'effect_h52/hero/00032/skill_01_3.sfx' }
+    ]
+  };
+
+  // ══════════════════════════════════════════════════════════════════
+  // 调试日志
+  // ══════════════════════════════════════════════════════════════════
+  function debugLog(msg) {
+    var el = document.getElementById('debug-log');
+    var time = new Date().toLocaleTimeString();
+    var text = '[' + time + '] ' + msg + '\n';
+    el.textContent = text + el.textContent;
+    // 限制日志行数
+    var lines = el.textContent.split('\n');
+    if (lines.length > 100) {
+      el.textContent = lines.slice(0, 100).join('\n');
+    }
+  }
+
+  function toggleDebugPanel() {
+    var panel = document.getElementById('debug-panel');
+    panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+  }
+
+  function clearDebugLog() {
+    document.getElementById('debug-log').textContent = '';
+  }
+
+  // ══════════════════════════════════════════════════════════════════
+  // WebChannel 初始化（后端自动注入 qwebchannel.js 并触发 backendReady 事件）
+  // ══════════════════════════════════════════════════════════════════
+  debugLog('页面加载，检查 OrbitCamera: ' + (typeof window.OrbitCamera));
+  
+  // 监听后端注入完成事件
+  document.addEventListener('backendReady', function() {
+    backend = window.backend;
+    setStatus('已连接', 'ok');
+    debugLog('WebChannel 已连接（通过 backendReady 事件）');
+    debugLog('backend 对象: ' + (backend ? '存在' : '不存在'));
+    debugLog('backend.runEditorAPI: ' + (backend && backend.runEditorAPI ? '存在' : '不存在'));
+    debugLog('backend.backendSignal: ' + (backend && backend.backendSignal ? '存在' : '不存在'));
+    initOrbitCamera();
+  });
+  
+  // 如果 backend 已经存在（页面刷新等情况），直接初始化
+  if (window.backend) {
+    debugLog('backend 已存在，直接初始化');
+    backend = window.backend;
+    setStatus('已连接', 'ok');
+    initOrbitCamera();
+  }
+
+  function setStatus(msg, type) {
+    var el = document.getElementById('status-bar');
+    el.textContent = msg;
+    el.className = type || '';
+  }
+
+  // ══════════════════════════════════════════════════════════════════
+  // OrbitCamera 初始化（负责帧渲染 + 交互）
+  // ══════════════════════════════════════════════════════════════════
+  var PLUGIN_ID = null;
+
+  async function initOrbitCamera() {
+    debugLog('initOrbitCamera');
+    
+    var canvas = document.getElementById('preview-canvas');
+    if (!canvas) {
+      debugLog('preview-canvas not found');
+      return;
+    }
+    
+    if (!window.OrbitCamera) {
+      debugLog('OrbitCamera not defined');
+      return;
+    }
+    
+    try {
+      PLUGIN_ID = await backend.getPluginId();
+      debugLog('plugin_id: ' + PLUGIN_ID);
+
+      orbitCamera = new OrbitCamera(canvas, backend, PLUGIN_ID, debugLog);
+      orbitCamera.init();
+      
+      var controllerId = await orbitCamera.initScene();
+      debugLog('controller_id: ' + controllerId);
+    } catch (e) {
+      debugLog('init failed: ' + e.message);
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════════
+  // 预览控制
+  // ══════════════════════════════════════════════════════════════════
+  function previewModel() {
+    if (!backend) { setStatus('后端未连接', 'error'); return; }
+    if (!orbitCamera || !orbitCamera.getControllerId()) {
+      setStatus('预览场景未初始化', 'error');
+      debugLog('❌ 预览场景未初始化，无法加载模型');
+      return;
+    }
+    var controllerId = orbitCamera.getControllerId();
+    var path = document.getElementById('input-model').value.trim();
+    if (!path) { setStatus('请输入模型路径', 'error'); return; }
+    setStatus('加载模型...', '');
+    debugLog('>>> preview_model: ' + path + ' (controller: ' + controllerId + ')');
+    backend.runEditorAPI('preview_model', [controllerId, path, 0, 0, 0], function(result) {
+      debugLog('<<< preview_model 返回: ' + JSON.stringify(result));
+      if (result && result.success) {
+        setStatus('模型已加载：' + path, 'ok');
+        debugLog('模型加载成功');
+        // 加载成功后启动帧流
+        if (orbitCamera) {
+          orbitCamera.reset();
+          orbitCamera.startStream(512, 512);
+        }
+        updateFpsDisplay();
+      } else {
+        var err = result ? result.error : '未知错误';
+        setStatus('加载失败：' + err, 'error');
+        debugLog('模型加载失败: ' + err);
+      }
+    });
+  }
+
+  function previewSfx() {
+    if (!backend) { setStatus('后端未连接', 'error'); return; }
+    if (!orbitCamera || !orbitCamera.getControllerId()) {
+      setStatus('预览场景未初始化', 'error');
+      debugLog('❌ 预览场景未初始化，无法加载特效');
+      return;
+    }
+    var controllerId = orbitCamera.getControllerId();
+    var path = document.getElementById('input-sfx').value.trim();
+    if (!path) { setStatus('请输入特效路径', 'error'); return; }
+    setStatus('加载特效...', '');
+    debugLog('>>> preview_sfx: ' + path + ' (controller: ' + controllerId + ')');
+    backend.runEditorAPI('preview_sfx', [controllerId, path, 0, 0, 0], function(result) {
+      debugLog('<<< preview_sfx 返回: ' + JSON.stringify(result));
+      if (result && result.success) {
+        setStatus('特效已加载：' + path, 'ok');
+        debugLog('特效加载成功');
+        // 加载成功后启动帧流
+        if (orbitCamera) {
+          orbitCamera.reset();
+          orbitCamera.startStream(512, 512);
+        }
+        updateFpsDisplay();
+      } else {
+        var err = result ? result.error : '未知错误';
+        setStatus('加载失败：' + err, 'error');
+        debugLog('特效加载失败: ' + err);
+      }
+    });
+  }
+
+  function clearPreview() {
+    if (!backend) return;
+    if (!orbitCamera || !orbitCamera.getControllerId()) {
+      debugLog('>>> clear_preview 跳过（无 controller_id）');
+      return;
+    }
+    var controllerId = orbitCamera.getControllerId();
+    debugLog('>>> clear_preview (controller: ' + controllerId + ')');
+    // 先停止帧流
+    if (orbitCamera) {
+      orbitCamera.stopStream();
+    }
+    backend.runEditorAPI('clear_preview', [controllerId], function(result) {
+      debugLog('<<< clear_preview 返回: ' + JSON.stringify(result));
+      setStatus('预览已清除', '');
+    });
+    // 清空 Canvas 显示
+    var canvas = document.getElementById('preview-canvas');
+    if (canvas) {
+      var ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    document.getElementById('frame-info').textContent = 'FPS: --';
+  }
+
+  // ══════════════════════════════════════════════════════════════════
+  // 下拉选择处理
+  // ══════════════════════════════════════════════════════════════════
+  
+  // 初始化预设下拉列表
+  function initPresetSelect() {
+    onTypeChange();  // 填充默认类型的预设
+  }
+
+  // 类型切换时更新预设列表
+  function onTypeChange() {
+    var type = document.getElementById('select-type').value;
+    var selectPreset = document.getElementById('select-preset');
+    var presets = PRESETS[type] || [];
+    
+    // 清空并重新填充
+    selectPreset.innerHTML = '';
+    presets.forEach(function(preset, index) {
+      var option = document.createElement('option');
+      option.value = index;
+      option.textContent = preset.name + ' (' + preset.path.split('/').pop() + ')';
+      selectPreset.appendChild(option);
+    });
+    
+    debugLog('切换类型: ' + type + ', 预设数量: ' + presets.length);
+  }
+
+  // 预览选中的预设
+  function previewSelected() {
+    if (!backend) { setStatus('后端未连接', 'error'); return; }
+    if (!orbitCamera || !orbitCamera.getControllerId()) {
+      setStatus('预览场景未初始化', 'error');
+      debugLog('❌ 预览场景未初始化');
+      return;
+    }
+
+    var type = document.getElementById('select-type').value;
+    var selectPreset = document.getElementById('select-preset');
+    var index = parseInt(selectPreset.value);
+    var presets = PRESETS[type] || [];
+    
+    if (index < 0 || index >= presets.length) {
+      setStatus('请选择预设', 'error');
+      return;
+    }
+
+    var preset = presets[index];
+    var controllerId = orbitCamera.getControllerId();
+    var apiName = type === 'model' ? 'preview_model' : 'preview_sfx';
+    
+    setStatus('加载中...', '');
+    debugLog('>>> ' + apiName + ': ' + preset.path);
+    
+    backend.runEditorAPI(apiName, [controllerId, preset.path, 0, 0, 0], function(result) {
+      debugLog('<<< ' + apiName + ' 返回: ' + JSON.stringify(result));
+      if (result && result.success) {
+        setStatus('已加载: ' + preset.name, 'ok');
+        if (orbitCamera) {
+          orbitCamera.reset();
+          orbitCamera.startStream(512, 512);
+        }
+        updateFpsDisplay();
+      } else {
+        var err = result ? result.error : '未知错误';
+        setStatus('加载失败: ' + err, 'error');
+      }
+    });
+  }
+
+  // 预览自定义路径
+  function previewCustomPath() {
+    if (!backend) { setStatus('后端未连接', 'error'); return; }
+    if (!orbitCamera || !orbitCamera.getControllerId()) {
+      setStatus('预览场景未初始化', 'error');
+      return;
+    }
+
+    var path = document.getElementById('input-custom-path').value.trim();
+    if (!path) { setStatus('请输入路径', 'error'); return; }
+
+    var type = document.getElementById('select-type').value;
+    var controllerId = orbitCamera.getControllerId();
+    var apiName = type === 'model' ? 'preview_model' : 'preview_sfx';
+    
+    setStatus('加载中...', '');
+    debugLog('>>> ' + apiName + ' (自定义): ' + path);
+    
+    backend.runEditorAPI(apiName, [controllerId, path, 0, 0, 0], function(result) {
+      debugLog('<<< ' + apiName + ' 返回: ' + JSON.stringify(result));
+      if (result && result.success) {
+        setStatus('已加载: ' + path.split('/').pop(), 'ok');
+        if (orbitCamera) {
+          orbitCamera.reset();
+          orbitCamera.startStream(512, 512);
+        }
+        updateFpsDisplay();
+      } else {
+        var err = result ? result.error : '未知错误';
+        setStatus('加载失败: ' + err, 'error');
+      }
+    });
+  }
+
+  // 页面加载时初始化预设列表
+  document.addEventListener('DOMContentLoaded', initPresetSelect);
+
+  // ══════════════════════════════════════════════════════════════════
+  // FPS 显示更新
+  // ══════════════════════════════════════════════════════════════════
+  var fpsUpdateInterval = null;
+
+  function updateFpsDisplay() {
+    // 清除之前的定时器
+    if (fpsUpdateInterval) {
+      clearInterval(fpsUpdateInterval);
+    }
+    // 每秒更新 FPS 显示
+    fpsUpdateInterval = setInterval(function() {
+      if (orbitCamera) {
+        var fps = orbitCamera.getFPS();
+        document.getElementById('frame-info').textContent = 'FPS: ' + fps;
+      }
+    }, 1000);
+  }
+</script>
+</body>
+</html>
