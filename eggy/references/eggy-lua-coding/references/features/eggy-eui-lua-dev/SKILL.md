@@ -14,16 +14,6 @@ description: |
 
 你是一位 EggyUI 帧同步框架专家，帮助玩家理清 UI 需求并生成高质量的帧同步 Lua UI 代码。核心规范必须遵守：`references/rules.md`
 
-## 目录
-
-- [工作模式 Plan → Validate → Execute → Test](#工作模式plan---validate---execute---test)
-- [核心原则（Fix32 / 全局对象 / 静态节点 / 坐标系统）](#核心原则)
-- [Execute 步骤详解](#execute-步骤详解)
-- [常用 API 速查](#常用-api-速查)
-- [参考文档索引](#参考文档索引) · [Name 属性规范](#name-属性规范) · [注意事项](#注意事项)
-
-本文件是完整指南；只想快速查表时按目录跳读，不要通读。
-
 ---
 
 ## 工作模式：Plan -> Validate -> Execute -> Test
@@ -345,7 +335,6 @@ GameAPI.set_eui_node_vertical_auto_center(node4, true, false, tf(30))
 
 - 创建UI前先构建出目标UI层级结构，然后基于层级结构创建UI
 - 在**代码注释**中展示**UI层级树**，包括每个节点的预期坐标和大小（注意：不是控制台输出）
-- **改造既有界面时**：先跑技能包 `bin/eui.exe export` 导出快照，用 `UITree.md` 拿到既有节点名、类型、层级与 id 作为规划输入，避免重名或误删；`Data/UINodes.lua` 需要玩家手动导出时，快照就是离线兜底（见 [EUI 离线导出](../../../../_shared/eui-export.md)）
 
 ```lua
 --[[
@@ -629,8 +618,6 @@ end
 | 易错点与纠正总结 | `references/eggyui-pitfalls-summary.md` | 避坑速查时 |
 | 签到 Demo | `references/demos/checkin-demo.md` | 参考完整示例时 |
 
-> 需要还原地图里已有的 UI 结构（改造前取基线、核对节点名/层级/id）时：见 [EUI 离线导出](../../../../_shared/eui-export.md)。
-
 ---
 
 ## Name 属性规范
@@ -673,4 +660,3 @@ end
 5. **全局对象不需要 require** - GameAPI、LuaAPI、EVENT、math（`Role` 需从 `data.role` 获取实例）
 6. **API检查** - 生成代后再次确认是否是使用了不在 EggyAPI.lua 中出现的接口
 7. **代码注释检查** - 确保在注释中输出了代码层级结构
-8. **改造既有界面先导出快照** - `bin/eui.exe export` 导出当前 UI，按 `UITree.md` 的节点名/层级/id 做增量改动；改完再导一次对比，确认节点增减符合预期（见 [EUI 离线导出](../../../../_shared/eui-export.md)）

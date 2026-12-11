@@ -88,8 +88,8 @@
 > ⚠️ **不能假设用户懂 HTML 是什么、怎么打开 .html 文件**。Skill 输出消息**必须**包含以下 4 项，缺一不可：
 
 ```markdown
-📄 **文件已生成**：`<本项目输出目录>\client\ui\xxx-mock.html`
-                  ↑ 这里必须替换为实际生成的绝对路径
+📄 **文件已生成**：`D:\workspace\map\xxx\client\ui\xxx-mock.html`
+                  ↑ 这是绝对路径，必给
 
 💡 **打开方式**：直接在 Windows 资源管理器**双击**这个 .html 文件，
                 会自动用你电脑默认浏览器打开；不需要懂 HTML 是什么。

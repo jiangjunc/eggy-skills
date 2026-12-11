@@ -18,11 +18,30 @@ description: |
 通过 `editor-cli.exe` 调用 `EditorAPI` 的 EUI 系列接口，在**编辑模式**下直接操控 EUI 节点。
 与运行时 EUI 开发（在 Lua 脚本中调用 `GameAPI`/`Role`）不同，本技能用于**编辑器内**直接操作场景中的 UI 节点。
 
-- **CLI 路径**: 用户目录 `~/.eggitor/cli/`（Windows `editor-cli.exe`、macOS `editor-cli`）。定位脚本见 [公共工具与环境](../../../../_shared/tooling.md)，本文不再重复。
+- **CLI 路径**: 用户目录 `~/.eggitor/cli/`（Windows `editor-cli.exe`、macOS `editor-cli`）。根据当前 shell 定位 `$CLI` 变量：
+
+**cmd（Windows）：**
+
+```cmd
+REM 先用 %USERPROFILE% 直接拼接；取不到或文件不存在时用 PowerShell .NET API 兜底
+set "CLI=%USERPROFILE%\.eggitor\cli\editor-cli.exe"
+if not exist "%CLI%" (
+    for /f "delims=" %%i in ('powershell -NoProfile -Command "[Environment]::GetFolderPath('UserProfile')"') do set "homeDir=%%i"
+    if defined homeDir set "CLI=%homeDir%\.eggitor\cli\editor-cli.exe"
+)
+if not exist "%CLI%" (
+    echo 未找到 editor-cli.exe（预期路径：%CLI%）。请确认 CLI 已下载到该位置，或在此提供绝对路径。
+)
+```
+
+**bash / zsh（macOS）：**
+
+```bash
+home_dir="${HOME:-$(eval echo ~)}"
+CLI="$home_dir/.eggitor/cli/editor-cli"
+```
 
 - **命令格式**: `$CLI exec "<Lua表达式>"`
-
-- **先读现状（离线）**: 改已有界面、或要一次看清整棵树时，先用技能包 `bin/eui.exe export` 导出一份只读快照（`UITree.md` 看层级、`UIData.json` 查字段），再回到本文的在线 API 动手。命令与坑见 [EUI 离线导出](../../../../_shared/eui-export.md)。
 
 ## ⚠️ 编辑器类型区分：SE 编辑器 vs 帧同步编辑器
 
@@ -97,8 +116,6 @@ $CLI exec --platform editor "local id = EditorAPI.create_eui_image_node(10011, '
 - 这个界面的功能是什么？（主界面、弹窗、HUD、设置面板……）
 - 屏幕如何分区？（标题区占上方多少、内容区占中间多少、按钮区占下方多少）
 - 节点层级怎么组织？（背景 → 面板/遮罩 → 子元素，哪些是父子关系）
-
-**改造既有界面时**：先跑 `bin/eui.exe export` 导出快照，把 `UITree.md` 里的节点名、类型、层级、id 作为规划输入。要新建的节点名不得与已有节点重名，要删改的节点先确认 id，避免误伤同名兄弟节点。
 
 #### 0.2 样式决策（颜色、对齐、字体）
 
@@ -375,8 +392,6 @@ $CLI screenshot game
 | 16348 | 蛋仔圆角弹窗遮罩 | 1578x682 |
 | 11084 | 纯色圆形底图 | 100x100 |
 
-> **选图前先看预览**：上表只是常用子集。要用表外编号时，先到技能包内 `official-assets/image.csv` 按编号打开 `预览` 列，确认外观、配色与比例适合当前界面，再填进图片预设属性；预览为空说明官方无图，不要凭名称猜。清单与流程见 [官方资产目录 official-assets](../../../../_shared/asset-catalog.md)。
-
 **按钮预设：**
 
 | ID | 名称 | 尺寸 |
@@ -393,7 +408,7 @@ $CLI screenshot game
 | 30003 | 进度条(HP) | 506x40 |
 | 20002 | 环形进度条 | 128x128 |
 
-> 完整预设列表参见 `../../../../eggy-lua-coding/references/features/eggy-eui-lua-dev/references/presets/` 目录。
+> 完整预设列表参见 `.codemaker/skills/eggy-lua-coding/references/features/eggy-eui-lua-dev/references/presets/` 目录。
 
 ## 注意事项
 
@@ -405,11 +420,9 @@ $CLI screenshot game
 6. **所有写操作支持撤销**：编辑器命令系统保证 Undo/Redo
 7. **字符串参数用单引号**：CLI exec 外层双引号，内层单引号
 8. **创建后查验**：优先用 `return` 直接拿到新节点 ID，便于后续继续操作
-9. **改完回导对比**：一版界面改完，重新 `bin/eui.exe export` 到同一目录覆盖旧快照，对比 `UITree.md` 的节点增减与层级变化，确认没有误删、重名或父子关系跑偏；细节字段用 `UIData.json` 的 `node_index` 按 id 定位
 
 ## 参考文档
 
 - [CLI 工具编辑模式相关 API 参考](references/editor-eui-api.md)
 - [编辑模式 UI 界面编辑指南](references/eui-editing.md)
 - [EUI 节点属性参考](references/eui-node-attrs.md)
-- [EUI 离线导出（eui.exe）](../../../../_shared/eui-export.md)

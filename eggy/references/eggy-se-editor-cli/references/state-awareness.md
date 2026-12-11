@@ -18,14 +18,18 @@ $CLI status
 
 | 字段 | 用途 |
 |---|---|
-| `editor_mode` | 编辑器模式，SE 为 `"se"` |
-| `is_se_mode` | 是否为 SE 模式 |
+| `editor_mode` | 编辑器模式：状态同步编辑器为 `"se"`，帧同步编辑器为 `"fs"` |
+| `is_se_mode` | 是否为状态同步模式 |
 | `editor_state` | 当前编辑器阶段；场景写操作要求为 `"idle"` |
 | `edit_mode` | 是否处于可编辑状态 |
 | `in_game_runtime` | 是否存在正在运行的试玩环境；这是判断当前试玩状态的权威字段 |
 | `play_session` | 最近一次或当前试玩会话 ID，可在停止试玩后继续保留 |
 
 不要根据 `play_session` 是否为空推断试玩状态；开始、重启或停止试玩后都应轮询 `in_game_runtime`，并结合 `edit_mode`、`editor_state` 判断下一步是否可执行。
+
+## 空闲编辑态检查
+
+对目标实例读取 `status --json`。在编辑器执行编辑态操作前，同时核对 `running=true`、`editor_mode="se"`、`is_se_mode=true`、`edit_mode=true`、`in_game_runtime=false`、`editor_state="idle"`；操作涉及地图时，还要核对当前地图身份。多实例环境显式指定 `--editor-instance`，不要因默认连接可用就假定目标正确。
 
 ## 连接失败与超时
 

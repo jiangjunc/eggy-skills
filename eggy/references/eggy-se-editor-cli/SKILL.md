@@ -1,17 +1,52 @@
 ---
 name: eggy-se-editor-cli
-description: 蛋仔派对编辑器操作技能。通过 CLI 程序执行命令操控编辑器。使用场景：试玩/停止试玩、检查编辑器状态、编辑 UI 界面、场景搭建、模拟测试等。
+description: 蛋仔状态同步（SE）编辑器操作技能。通过 CLI 程序执行命令操控编辑器。使用场景：试玩/停止试玩、检查编辑器状态、编辑 UI 界面、场景搭建、模拟测试等。
 ---
 
 # 编辑器操作指南
 
 ## CLI 配置
 
-CLI 位于**用户目录** `~/.eggitor/cli/`，与 `mcp_port.json`、`log.txt` 同目录；Windows 文件名 `editor-cli.exe`，macOS 为 `editor-cli`。定位脚本与截屏通道选择统一见 [公共工具与环境](../_shared/tooling.md)，本文不再重复。
+CLI 由编辑器预检脚本统一下载到**用户目录** `~/.eggitor/cli/` 下，与 `mcp_port.json`、`log.txt` 等 CLI 相关文件同目录。**文件名按平台区分**（与 `EditorMcpPrerequisites.py` 下载口径一致）：
 
-> 若仍找不到 editor-cli，请要求用户提供其绝对路径并赋值给 `$CLI`。
+| 平台 | 文件名 | 完整路径 |
+|------|--------|---------|
+| Windows | `editor-cli.exe` | `%USERPROFILE%\.eggitor\cli\editor-cli.exe` |
+| macOS   | `editor-cli`（无后缀，下载时已 `chmod +x`） | `~/.eggitor/cli/editor-cli` |
 
-后续命令中的 `$CLI` 均指该可执行文件。
+根据当前 shell 选对应一段定位：
+
+**cmd（Windows）：**
+
+```cmd
+REM 定位 editor-cli.exe —— 用户目录 .eggitor\cli\ 下
+REM 先用 cmd 的 %USERPROFILE% 直接拼接；取不到或文件不存在时用 PowerShell .NET API 兜底
+set "CLI=%USERPROFILE%\.eggitor\cli\editor-cli.exe"
+if not exist "%CLI%" (
+    for /f "delims=" %%i in ('powershell -NoProfile -Command "[Environment]::GetFolderPath('UserProfile')"') do set "homeDir=%%i"
+    if defined homeDir set "CLI=%homeDir%\.eggitor\cli\editor-cli.exe"
+)
+if not exist "%CLI%" (
+    echo 未找到 editor-cli.exe（预期路径：%CLI%）。请确认 CLI 已下载到该位置，或在此提供绝对路径。
+    REM set "CLI=<在此填写 editor-cli.exe 绝对路径>"
+)
+```
+
+**bash / zsh（macOS）：**
+
+```bash
+# 定位 editor-cli —— 用户目录 ~/.eggitor/cli/ 下
+home_dir="${HOME:-$(eval echo ~)}"
+CLI="$home_dir/.eggitor/cli/editor-cli"
+if [ ! -f "$CLI" ]; then
+    echo "未找到 editor-cli（预期路径：$CLI）。请确认 CLI 已下载到该位置，或在此提供绝对路径。" >&2
+    # CLI="<在此填写 editor-cli 绝对路径>"
+fi
+```
+
+> 若上述方式仍找不到 editor-cli，请要求用户提供其绝对路径并赋值给 `$CLI`。
+
+得到 `$CLI` 变量后，即可用于下方的 CLI 使用部分。命令示例统一用 `$CLI <command> ...` 形式。
 
 ## CLI 使用
 
@@ -46,7 +81,7 @@ CLI 位于**用户目录** `~/.eggitor/cli/`，与 `mcp_port.json`、`log.txt` �
 
 ### Lua 代码同步（code 命令组）
 
-**环境前提**：本地磁盘编辑的 Lua 只有进入编辑器内存后才会被执行。若工作区由编辑器插件自动同步（编辑即生效），本节整节跳过；否则试玩前必须 push（push 即持久）。
+**仅 Codex 环境适用**（默认环境为 codemaker，插件自动同步，无需本节命令；不能确认是 Codex 就不用本节）。Codex 环境下本地磁盘编辑的 Lua **不会自动进入编辑器**：试玩前必须 push 才生效（push 即持久）。
 
 | 场景 | 命令 | 说明 |
 |---|---|---|
@@ -56,22 +91,21 @@ CLI 位于**用户目录** `~/.eggitor/cli/`，与 `mcp_port.json`、`log.txt` �
 | 地图侧 → 本地 | `$CLI code pull --dry-run --show-diff --json` → `$CLI code pull --json` | 先审阅计划；覆盖本地需 `--yes`；完成后检查 `overwrites_skipped` |
 | 本地校验 | `$CLI code validate` | Lua 结构/编码/工程布局 |
 
-机制与判脏细节见 [Lua 代码同步](references/code-sync.md)。
+机制与判脏细节见 [Lua 代码同步](references/code-sync.md)；何时必须 diff/push 的硬约定见规则文件 `eggy-se.mdc` 的《Lua 代码同步》一节。
 
 ### 其他常用命令速查
 
 | 场景 | 命令 | 说明 |
 |---|---|---|
-| 游戏画面截图（**优先**） | `$CLI screenshot game [-o <path>] [--stdout]` | 引擎帧缓冲直读，锁屏 / 最小化 / 被遮挡也能出图；EUI 视觉检查、试玩验证、跑测都用它 |
-| 编辑器窗口截图 | `eggy-shot`（系统窗口层，见 [eggy-shot](../eggy-shot/SKILL.md)） | 含编辑器 UI；窗口最小化或被遮挡也能出图，不抢焦点；`--region` 截单个面板，`--record` 录屏 |
-| 离屏场景截图 | `$CLI screenshot offscreen` | 无编辑器界面、无网格；仅用于构图与素材自查。**待 CLI 落地**，当前会报 `ARGUMENT_ERROR` |
+| 编辑器界面截图 | `$CLI screenshot editor [-o <path>] [--stdout] [--no-clobber]` | 截整个编辑器界面（含菜单/面板/游戏预览窗），默认保存到 `<doc_dir>/editor_cli_screenshots/editor-<ts>.png` |
+| 游戏画面截图 | `$CLI screenshot game [-o <path>] [--stdout] [--no-clobber]` | 只截游戏画面本身，EUI 视觉检查、试玩验证、跑测用这个；默认保存到 `<doc_dir>/editor_cli_screenshots/game-<ts>.png` |
 | 查看当前地图 | `$CLI map current` | 输出当前打开地图信息 |
 | 打开地图 | `$CLI map open <name>` | 按地图 name 打开，支持 draft / published |
 | 列出地图 | `$CLI map list` | 列出可访问地图 |
 | 列出编辑器实例 | `$CLI editor-instances list` | 查看可连接实例 |
 | 切换编辑器实例 | `$CLI editor-instances use <id>` | 切换默认连接实例 |
-| 搜索知识文档 | `$CLI docs search "<query>" [--docset <game-api\|editor-api\|asset\|manual\|fs-manual\|fs-component>] [--world-mode se\|fs] [--limit N]` | 正式命令；SE 默认 `manual`，FS 默认 `fs-manual`（默认库由 workspace 自动判型：eggy.json / map ledger / header.map / 在线编辑器；可用 `--world-mode` 显式指定） |
-| 列出编辑时 API | `$CLI api list-editor [--category <category>]` | 从在线编辑器读取 SE 编辑时 API meta 清单 |
+| 搜索知识文档 | `$CLI docs search "<query>" [--docset <game-api\|editor-api\|asset\|manual\|fs-manual\|fs-component>] [--world-mode se\|fs] [--limit N]` | 正式命令；状态同步编辑器默认 `manual`，帧同步编辑器默认 `fs-manual`（默认库由 workspace 自动判型：eggy.json / map ledger / header.map / 在线编辑器；可用 `--world-mode` 显式指定） |
+| 列出编辑时 API | `$CLI api list-editor [--category <category>]` | 从在线编辑器读取编辑时 API meta 清单 |
 | 搜索编辑时 API | `$CLI api search-editor <keyword> [--limit N]` | 按类名、说明或函数名搜索编辑时 API meta |
 | 查看编辑时 API | `$CLI api get-editor <name> [--category <category>] [--function <name>]` | 获取准确签名、参数、返回值和示例 |
 | 启动编辑器并打开地图 | `$CLI start --map <map_key\|map_dir>` | 不同地图默认允许并行启动；`--allow-multiple` 为兼容 no-op |
@@ -89,7 +123,7 @@ CLI 位于**用户目录** `~/.eggitor/cli/`，与 `mcp_port.json`、`log.txt` �
 | 更新已装资源 | `$CLI env-res update [name\|all] [--json]`（只升不降；editor-cli 由编辑器负责，不在此列） |
 
 - 资源名：`codemaker_se` / `codemaker_fs` / `codex_se` / `codex_fs` / `eggy_api`（editor-cli 除外，由编辑器负责）。
-- SE 环境 `codex_se` 的 rules/skills（`~/.eggitor/codex/se`）缺失或校验失败时，`env-res install codex_se` 重装修复（含 skills 链接与 hooks 注入）。
+- `codex_se` 的 rules/skills（`~/.eggitor/codex/se`）缺失或校验失败时，`env-res install codex_se` 重装修复（含 skills 链接与 hooks 注入）。
 - `env-res list` 的 `source` 字段标识版本来源（override / remote / hardcoded）。
 - 详细语法与输出以 `$CLI env-res <子命令> --help` 为准（唯一事实源）。
 
@@ -97,11 +131,11 @@ CLI 位于**用户目录** `~/.eggitor/cli/`，与 `mcp_port.json`、`log.txt` �
 
 1. **明确需求**：明确需要在编辑器的什么状态下做什么
 2. **优先确认编辑器状态**：`$CLI status`，确认CLI连接以及编辑器状态是否符合需求。若 status 失败（任何形式：连接超时 / 连接被拒 / 空输出 / 异常退出 / 退出码非 0 等），**必须**只按 [连接失败与超时](references/state-awareness.md#连接失败与超时) 中的 Tips 直接输出给开发者，**禁止**自行推测原因（典型禁项：端口占用、地图未加载、防火墙等）
-3. **试玩前判脏**：若工作区 Lua 由编辑器插件自动同步（编辑即生效），跳过本步。否则每次试玩/跑测前 `$CLI --json code diff`——干净直接试玩；脏且为 AI 本会话所改则先 `code push --dry-run --show-diff --json`，审阅后执行 `code push --json`，并确认 `deletions_skipped` 为空或属于明确保留且不影响本轮的文件，再试玩（完整约定见根技能 `SKILL.md`《通用约定》）
+3. **试玩前判脏（仅 Codex 环境）**：Codex 环境下每次试玩/跑测前 `$CLI --json code diff`——干净直接试玩；脏且为 AI 本会话所改则先 `code push --dry-run --show-diff --json`，审阅后执行 `code push --json`，并确认 `deletions_skipped` 为空或属于明确保留且不影响本轮的文件，再试玩（完整约定见规则文件 `eggy-se.mdc` 的《Lua 代码同步》一节）；codemaker（默认环境）跳过本步，不能确认是 Codex 同样跳过
 4. **完成需求**：根据需求搜集实现，规划方案并实施
     - CLI 命令查询：`$CLI --help`
-    - 编辑时 API 精确 meta：编辑器在线时使用 `$CLI api search-editor <keyword>` / `api get-editor <name>`；概念和使用说明优先用当前环境的知识库检索工具，没有则用 `$CLI docs search "<问题>" --docset editor-api`
-    - 运行时 API 查询：可直接使用 `eggy-se-lua-coding` 技能
+    - 编辑时 API 精确 meta：编辑器在线时使用 `$CLI api search-editor <keyword>` / `api get-editor <name>`；概念和使用说明由 codemaker 使用 `retrieve_knowledge`，Codex 使用 `$CLI docs search "<问题>" --docset editor-api`
+    - 运行时 API 查询：codemaker 用 `retrieve_knowledge`，Codex 用 `$CLI docs search "<原始问题>" --docset game-api --limit 3`；以当前官方 Game API 的类型、签名和 realm 为准。
 5. **验收结果**：编辑器查询可用带 `return` 的 `$CLI exec --json`，但必须读取 `execution_mode`；只有同步求值才可直接使用返回值。若发生回退或提交到运行时，则打印唯一标记并用 `$CLI log grep <marker>` / `$CLI log trace` 验证实际行为
 6. **循环修复**：修复错误或者不满足需求的地方，然后重复此流程直到需求完成
 
@@ -115,7 +149,7 @@ CLI 位于**用户目录** `~/.eggitor/cli/`，与 `mcp_port.json`、`log.txt` �
   - 客户端：`$CLI exec --platform client "<lua>"`
   - 服务端：`$CLI exec --platform server "<lua>"`
 
-`exec` 语法为 `exec [<code>] [-p, --platform <platform>]`，也可用 `--file <utf8-lua-file>`；`--platform` 默认 `editor`。SE（状态同步）模式使用 `editor` / `server` / `client`，FS 模式使用 `editor` / `lockstep` / `local`。`editor` 会**尝试同步求值**，带 `return` 时可能返回结果，但能力不足时会自动回退为 execute-only；`client` / `server` / `lockstep` / `local` 是异步提交，成功只确认已提交，不代表后续运行成功。自动化统一使用 `--json` 检查 `execution_mode`，并在回退时读取 `fallback_from` / `fallback_reason`。
+`exec` 语法为 `exec [<code>] [-p, --platform <platform>]`，也可用 `--file <utf8-lua-file>`；`--platform` 默认 `editor`。状态同步编辑器使用 `editor` / `server` / `client`，帧同步编辑器使用 `editor` / `lockstep` / `local`。`editor` 会**尝试同步求值**，带 `return` 时可能返回结果，但能力不足时会自动回退为 execute-only；`client` / `server` / `lockstep` / `local` 是异步提交，成功只确认已提交，不代表后续运行成功。自动化统一使用 `--json` 检查 `execution_mode`，并在回退时读取 `fallback_from` / `fallback_reason`。
 
 ### 引号使用规则
 
@@ -153,7 +187,7 @@ CLI 位于**用户目录** `~/.eggitor/cli/`，与 `mcp_port.json`、`log.txt` �
 | `[info/server]` `[error/server]` ... | 服务端（试玩 runtime）日志 |
 | `[info/visual]` `[error/visual]` ... | 表现层日志 |
 
-> 日志前缀的 platform 与 `exec --platform`（SE 模式取值 `editor` / `client` / `server`）一一对应。排查报错时看前缀可快速定位日志来自哪一侧。
+> 日志前缀的 platform 与 `exec --platform`（在编辑器中取 `editor` / `client` / `server`）一一对应。排查报错时看前缀可快速定位日志来自哪一侧。
 
 `$CLI play start` 启动后会返回 `session`，跑测时优先用 `log grep <regex> --play-session <id>` 或 `log latest --play-session <id>` 过滤本轮日志。
 
@@ -185,13 +219,4 @@ $CLI log trace --play-session 7af30b7 --text
 
 - [编辑器详细状态检测](references/state-awareness.md)
 - [Lua 代码同步（code 命令组）](references/code-sync.md)
-- [截屏规范](references/capture.md)
-
-### 编辑模式
-
-- [编辑模式场景编辑](references/editing/scene-editing.md)
-
-### 具体功能分流
-
-- [UI 界面（ EUI ）编辑](references/features/eggy-se-editor-cli-eui/SKILL.md)（改已有界面前先用 [EUI 离线导出](../_shared/eui-export.md) 取快照）
-- [单资产发布（ Publish ）](references/features/eggy-se-editor-cli-publish/SKILL.md)
+- [单位属性 JSON 编辑](references/editing/unit-attr-json.md)

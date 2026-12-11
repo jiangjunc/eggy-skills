@@ -29,8 +29,8 @@
 
 | 文档 | 路径 | 待修订内容 |
 |------|------|-----------|
-| EditorAPI 状态同步 - 全量 | `references/editor-api-se.md` | 返回值列描述的是后端 Python 类型，应同步标注前端可见 JSON 结构 |
-| EditorAPI 状态同步 - cheatsheet | `references/editor-api-se-cheatsheet.md` | 同上，速查表的"返回类型"列需要与 type-mapping.md 一致 |
+| EditorAPI - 全量 | `references/editor-api-se.md` | 返回值列描述的是后端 Python 类型，应同步标注前端可见 JSON 结构 |
+| EditorAPI - cheatsheet | `references/editor-api-se-cheatsheet.md` | 同上，速查表的"返回类型"列需要与 type-mapping.md 一致 |
 
 > 当前 `_convert_result` 仅覆盖 5 类分支，先把上表登记为整体修订项；待覆盖范围进一步扩展（如 `Fix32`、`EditCreature` 等）后再开专项 change 集中刷新。
 
@@ -56,7 +56,7 @@
   ↓
 评估是否需同步刷新 editor-api-se.md / editor-api-se-cheatsheet.md
   ↓
-若涉及前端契约变更，同步刷新本技能 `SKILL.md` 的接口契约说明
+若涉及前端契约变更，同步刷新 ugc-plugin.mdc rule
 ```
 
 ---
@@ -64,5 +64,5 @@
 ## 相关文档
 
 - [`type-mapping.md`](type-mapping.md) — 已覆盖类型的详细映射、示例、限制
-- [`editor-api-se.md`](editor-api-se.md) / [`editor-api-se-cheatsheet.md`](editor-api-se-cheatsheet.md) — 状态同步 EditorAPI 全量与速查
-- 本技能 `SKILL.md` 的「后端返回值序列化」一节 — 摘要与约束
+- [`editor-api-se.md`](editor-api-se.md) / [`editor-api-se-cheatsheet.md`](editor-api-se-cheatsheet.md) — EditorAPI 全量与速查
+- `H:/agentic-coding/.codemaker/rules/ugc-plugin.mdc` — UGC 插件开发 rule，含「后端返回值序列化」简述

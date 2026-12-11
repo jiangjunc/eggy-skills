@@ -1,7 +1,7 @@
 ---
 name: eggy-se-lua-coding
 description: |
-  蛋仔派对状态同步编辑器 Lua 代码编写技能。提供开发流程、API 探索、核心代码模式、编码规则等参考。
+  蛋仔状态同步（SE）编辑器 Lua 代码编写技能。提供开发流程、API 探索、核心代码模式、编码规则等参考。
 
   使用场景：编写蛋仔派对相关 Lua 代码时。
 ---
@@ -43,7 +43,7 @@ LuaSource_<project_name>/
 
 ## API 探索
 
-1. 先查询当前官方知识库：当前环境提供检索工具时用它；否则用 `$CLI docs search "<原始问题>" --docset game-api --limit 3`
+1. 先查询当前官方知识库：codemaker 用 `retrieve_knowledge`；Codex 用 `$CLI docs search "<原始问题>" --docset game-api --limit 3`
 2. 本地参考或旧 SDK 只能帮助定位关键词；类型、签名、realm 与废弃状态以当前官方 Game API 为准
 
 ## 代码编辑
@@ -61,7 +61,7 @@ LuaSource_<project_name>/
 
 - 如果单一文件有多处修改，不要包含不修改的部分整体替换，已保留的代码为分界线逐块替换修改。
 - 如果需要新建文件，则在 `<exact-content-to-replace>` 留空并要求创建新的文件。
-- 若本地磁盘编辑的 Lua 不会自动进入编辑器（终端 / CI / 纯 CLI 环境），试玩运行的是编辑器内存中的代码，编辑完成后必须 `$CLI code push` 才生效（同步约定见根技能 `SKILL.md`《通用约定》）；由编辑器插件自动同步时无需 push。
+- Codex 环境下，本地编辑的 Lua **不会自动进入编辑器**：试玩运行的是编辑器内存中的代码，编辑完成后必须 `$CLI code push` 才生效（同步约定见规则文件 `eggy-se.mdc` 的《Lua 代码同步》一节）；codemaker 环境由 VSCode 插件自动同步，无需 push。
 
 ## 核心代码模式
 
@@ -138,11 +138,10 @@ game:GetService("RunService").{PreSimulation|\PostSimulation|\Heartbeat|\FrameUp
 
 ### ID （ Uri ）系统：
 
-1. 官方制作的内容一定都以 `official://` 开头，所有内容都已经在游戏本体内内置，具体可以查询云端知识库：当前环境提供检索工具时用它，否则用 `$CLI docs search "<问题>" --docset asset`
+1. 官方内容使用 `official://` 标识：
     - 资源：`official://<resource_type>/<id>`
     - 资产：`official://preset/<id>`
-    - 查到候选 ID 后先到技能包内 `official-assets/` 对应 CSV 打开 `预览` 图确认外观，再写进代码；清单与流程见 [官方资产目录 official-assets](../_shared/asset-catalog.md)。
-2. 用户生产的内容统一使用 `custom://<id>` 格式，所有内容统一通过编辑器自带的资源商店获取，获取时会自动获取内容对应的类型
+2. 自定义资产使用 `custom://<id>` 格式；运行时使用已确认可访问的实际 URI，不自行拼接 ID。
 
 ### 创建定时器
 ---@param repeatCount Int 重复次数
@@ -242,7 +241,6 @@ end)
 ## 具体功能请参考
 
 - [创建单位（单个 CreateUnit / 从资产整体 LoadUnitAsset）](references/create-unit-and-asset.md)
-- [UI 界面（ EUI ）](references/features/eggy-se-lua-coding-eui/SKILL.md)（改造前先用 [EUI 离线导出](../_shared/eui-export.md) 取快照）
 - [单位](references/features/eggy-se-lua-coding-unit/SKILL.md)
 - [客户端、服务端通信](references/features/eggy-se-lua-coding-server-client-msg/SKILL.md)
 - [入门示例/碰撞检测/倒计时/RemoteEvent通信](references/demos/guide-minigame-demo.md)

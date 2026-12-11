@@ -97,7 +97,7 @@ window.backend.runEditorAPI(apiNameFromMatchingReference, [
 ### Vector3 / Point3（3D 坐标）
 
 ```javascript
-// 以下 create_obstacle 仅用于说明 FS 快照的 Point3 转换，不可用于 SE。
+// 以下 create_obstacle 仅用于说明帧同步编辑器快照的 Point3 转换，不可用于状态同步编辑器。
 // 方式一：三元素数组（推荐）
 window.backend.runEditorAPI('create_obstacle', [102818, [0, 2, 0]], callback);
 

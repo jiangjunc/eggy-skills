@@ -1,0 +1,174 @@
+---
+description: 蛋仔状态同步（SE）编辑器地图开发指引
+alwaysApply: true
+---
+
+## 核心原则
+
+1. 严格遵守红线要求：绝不做不能或者用户不想做的。
+2. 用户核心需求主导：根据用户需求，指定最佳的实现路径，全力完成用户想要的。
+    - 简单需求：干净利落，直接实现。
+    - 复杂需求：有条不紊，采用以下流程：需求分析 --> 实现设计 --> 指定计划 --> 实现 --> 自测验证。
+3. 高危操作预警：高风险操作（例如大范围改动）主动向用户提出确认，给出建议或者备选方案。
+4. 不要过度假设，以事实为基准，做出的每一个决定都需要有理有据。
+5. 不要过度钻牛角尖，遇到自己无法准确判断的歧义或者边界问题，可以先选择一个答案然后继续推理，或许后续思考会给出真正的答案（如果允许也可以直接询问用户）。
+
+## 基础概念（术语）
+
+- 资源（ Resource ）：基础的素材，例如：图片，模型网格，模型动画等。
+- 单位（ Unit ）：单个逻辑物件单元。
+- 资产（ Asset ）：由一个或多个单位构成的集合。
+
+## 开发工具
+
+### 编辑器
+
+专为蛋仔派对游戏打造的地图编辑器，分为编辑与试玩两部分：
+
+    - 编辑：用于进行地图内容的编辑创作，包括但不限于：资源管理、场景搭建、玩法逻辑开发等。
+    - 试玩：在模拟环境下运行当前正在制作的地图，主要用于体验、调试地图内容，包括但不限于：地图场景、玩法等。
+
+编辑器配有配套的 CLI 工具（ editor-cli ），可以通过工具直接对编辑器下达指令从而操作编辑器。
+
+### CLI 定位（跨平台，全工作区唯一权威）
+
+CLI 由编辑器预检脚本统一下载到**用户目录** `~/.eggitor/cli/` 下，与 `mcp_port.json`、`log.txt` 等 CLI 相关文件同目录。**文件名按平台区分**（与 `EditorMcpPrerequisites.py` 下载口径一致）：
+
+| 平台 | 文件名 | 完整路径 |
+|------|--------|---------|
+| Windows | `editor-cli.exe` | `%USERPROFILE%\.eggitor\cli\editor-cli.exe` |
+| macOS   | `editor-cli`（无后缀，下载时已 `chmod +x`） | `~/.eggitor/cli/editor-cli` |
+
+各技能使用 CLI 时，**按下方定位逻辑算出 `$CLI` 变量即可，不要在技能里重复实现定位**。根据当前 shell 选对应一段执行：
+
+**cmd（Windows）：**
+
+```cmd
+REM 定位 editor-cli.exe —— 用户目录 .eggitor\cli\ 下
+REM 先用 cmd 的 %USERPROFILE% 直接拼接；取不到或文件不存在时用 PowerShell .NET API 兜底
+set "CLI=%USERPROFILE%\.eggitor\cli\editor-cli.exe"
+if not exist "%CLI%" (
+    for /f "delims=" %%i in ('powershell -NoProfile -Command "[Environment]::GetFolderPath('UserProfile')"') do set "homeDir=%%i"
+    if defined homeDir set "CLI=%homeDir%\.eggitor\cli\editor-cli.exe"
+)
+if not exist "%CLI%" (
+    echo 未找到 editor-cli.exe（预期路径：%CLI%）。请确认 CLI 已下载到该位置，或在此提供绝对路径。
+    REM set "CLI=<在此填写 editor-cli.exe 绝对路径>"
+)
+```
+
+**bash / zsh（macOS）：**
+
+```bash
+# 定位 editor-cli —— 用户目录 ~/.eggitor/cli/ 下
+home_dir="${HOME:-$(eval echo ~)}"
+# Windows 文件名 editor-cli.exe，macOS 文件名 editor-cli（无后缀）
+if [ "$(uname)" = "Darwin" ]; then
+    CLI="$home_dir/.eggitor/cli/editor-cli"
+else
+    CLI="$home_dir/.eggitor/cli/editor-cli.exe"
+fi
+if [ ! -f "$CLI" ]; then
+    echo "未找到 editor-cli（预期路径：$CLI）。请确认 CLI 已下载到该位置，或在此提供绝对路径。" >&2
+    # CLI="<在此填写 editor-cli 绝对路径>"
+fi
+```
+
+> 若上述方式仍找不到 editor-cli，请要求用户提供其绝对路径并赋值给 `$CLI`。
+
+### CLI 调用语法（跨平台约定，全工作区统一）
+
+文档中所有 CLI 命令示例统一写成 **`$CLI exec "..."` 形式**，代码块标记为 `cmd`。实际执行时按当前 shell 适配：
+
+| shell | 前置步骤 | 实际执行写法 |
+|-------|---------|------------|
+| cmd.exe（Windows） | `cd /d %USERPROFILE%\.eggitor\cli` | `editor-cli.exe exec "..."` |
+| bash / zsh（macOS） | `cd ~/.eggitor/cli` | `./editor-cli exec "..."` |
+
+> 执行 CLI 命令前，按当前 shell 适配（Windows 用 cmd.exe 的 cd 方式，macOS 用 bash 的 cd 方式，见上表）。各技能文档不再为每条命令重复标注两种语法。
+
+CLI 全局选项统一使用最新版约定：`--timeout`（默认 5 秒）、`--json`、`--editor-instance <地图名|map_id|pid|http port>`、`-h/--help`。`--server` 是隐藏兼容别名、`--host`/`--port` 是指定端点的诊断用法（不参与实例身份选择）；目标实例统一用 `--editor-instance`（多实例时指定目标，不再回落到已保存/最近实例）。
+
+### Lua 代码同步（code 命令，仅 Codex 环境）
+
+**环境判定（默认 codemaker）**：默认按 codemaker（VSCode 插件环境）处理——插件自动同步 Lua，编辑即生效，**禁止执行本节的 diff/push 流程**。仅当确认当前为 Codex（无插件的 CLI 环境）时才适用本节：确认依据 = 当前客户端为 Codex CLI（无 codemaker 工具、无插件同步）；**无法确认时一律按 codemaker 跳过本节**。
+
+Codex 环境下，本地磁盘编辑的 Lua **不会自动进入编辑器**：试玩/跑测前必须 `$CLI code push` 才生效（push 写入编辑器内存并同步写回地图包，即持久，无需手动保存）。
+
+1. **会话首开对齐**：本会话首个 Lua 相关任务（开发/试玩/跑测）且编辑器在线时，先执行 `$CLI --json code diff`。changelist 非空 → 汇总分类计数与文件清单报告用户，由用户选择 push（本地为准）/ pull（编辑器为准，覆盖需 `--yes`）/ 暂不处理，**禁止自行选择方向**；编辑器不在线则跳过，待在线后首个同步操作前补检。
+2. **试玩前闸门**：每次试玩/跑测前 `$CLI --json code diff` 判脏——干净直接试玩（**禁止冗余 push**）；脏且为 AI 本会话所改 → 先 `$CLI code push --dry-run --show-diff --json` 审阅计划，再执行 `$CLI code push --json`，并确认 `deletions_skipped` 为空或属于明确保留且不影响本轮的文件后试玩；脏且非 AI 所改 → 报告并请用户决定。
+3. **判脏口径**：按 `--json` 输出的 `data.changelist` 判定：`only-local` + `differs` > 0 为脏；`only-on-map` 不单独触发 push；双向同时非空（混合态）→ 展示三类清单并提示用户逐向处理，**禁止单向全量同步**。
+4. **错误处理**：`CODE_NOT_INITIALIZED`（exit 3）→ 先 `$CLI code init`（需**目标实例**已打开地图；多窗口时用 `--editor-instance <pid|端口|地图名|map_id>` 指定，停在选图界面的实例不能作为目标）；`MAP_OPEN_IN_EDITOR`（exit 6）→ 提示用户在该实例打开地图后重试，禁止绕过。
+5. **成功边界**：同步命令 exit 0 只表示到达命令完成边界。push 必查 `deletions_skipped`，pull 必查 `overwrites_skipped`；数组非空时不得声称计划已完整应用。
+6. push 成功后告知用户改动已生效（已持久化，无需手动保存）。
+
+命令选项与机制细节见技能 `eggy-se-editor-cli` 的 `references/code-sync.md`。
+
+### 截屏（先选通道）
+
+1. **编辑态看场景用** `$CLI screenshot offscreen`（离屏、无编辑器界面、无网格）；**必须看编辑器界面或界面材质时**用 `$CLI screenshot editor`；**判读氛围与色调用** `$CLI screenshot game`（需先 `play start`）。编辑器窗口被遮挡时先置前台。
+2. **截图默认不允许出现网格**：编辑器网格是空间标尺（一格多少单位），不是几何体、不是地面接缝。需要网格时必须显式开启，并在结论里说明"这是空间标尺、一格等于多少单位"；带网格的图不得用于尺寸与对齐结论。
+3. **画面里只保留判读对象**：先按名字或区域取景；需要"只有这一件东西"时把其余内容排除在画面之外。拍完必须确认机位与画面现场已还原。
+
+通道选择、只截指定内容、机位与尺寸格式细节见技能 `eggy-se-editor-cli` 的 `references/capture.md`。
+
+### 云端知识文档
+
+除了上面的文档文件，还可以查阅云端知识库（BrainMaker）。检索时机：本地 grep `EggyAPI.lua` 查不到、需要 `official://` 资源 ID、需要编辑器操作方法、需要实现某类效果 / 机制（摆动、环绕、沿路径、周期开关等）时。
+
+| 环境 | 用法 |
+|---|---|
+| Codex | `$CLI docs search "<用户原始问题>" [--docset 别名] [--limit 3]`（正式命令；无需编辑器连接；此处仅适用于编辑器） |
+| codemaker | `retrieve_knowledge` 工具（`search_query` 必填，`docset_code` 可选） |
+
+docset 对照（Codex 用别名，codemaker 用 docset_code）：
+
+| 用途 | Codex 别名 | docset_code |
+|---|---|---|
+| 运行时 API | game-api | eggy_se_game_api |
+| 编辑时 API | editor-api | eggy_se_editor_api |
+| 官方资源资产 | asset | eggy_se_official_presets |
+| 编辑器使用手册（默认） | manual | eggy_se_wiki |
+
+> Codex 下 `docs search` 的参数细节、输出格式、错误处理以 `$CLI docs search --help` 为准（唯一事实源，本文不复述）。若报 `Unrecognized command/option`，说明 CLI 版本过旧：跑 `$CLI --version` 确认并告知用户，不要重试旧版知识检索命令。
+
+### 对于不同的用户需求，请使用不同的技能
+
+| 需求 | 技能 |
+|---|---|
+| 功能开发或修改后的测试验证、回归测试（含单元/集成/UI） | eggy-se-lua-test-automation |
+| 使用 editor-cli.exe 与编辑器交互 | eggy-se-editor-cli |
+| 查找官方资源、自定义资产盘点与引用检查、整理、迁移、发布或皮肤资产管理 | eggy-se-asset-management |
+| 编写游戏运行时 Lua 代码 | eggy-se-lua-coding |
+| 制作或修改 UI、EUI 界面、布局、样式及 UI 试玩自测 | eggy-se-ui-dev |
+| 编辑器插件制作 | eggy-se-plugin-dev |
+| 地图性能优化（如静态优化）/ 理解运行时静态物体行为 | eggy-se-perf |
+| 场景白模、按参考搭建、原生组件程序化布置、Prefab 复用或组件材质与场景外观（含皮肤挂载） | eggy-se-scene-building |
+| 天空背景 / 光照 / 雾等场景氛围改造（夜色、黄昏、朦胧、阴雨） | eggy-se-scene-env |
+
+## 工作区主要目录结构
+
+```
+LuaSource_<project_name>/
+├─ .codemaker/               # 官方编程助手工作区文件
+│   ├─ rules/                   # 官方编程助手规则文件
+│   └─ skills/                  # 官方编程助手技能文件
+├─ .vscode/                  # Visual Studio Code 工作区文件
+├─ data/                     # 当前项目数据文件
+│   ├─ CustomAsset.lua          # 当前项目使用的外部内容（需通过 Eggitor 插件手动导出、更新）
+│   ├─ OfficialAsset.lua        # 当前项目使用的官方内容（需通过 Eggitor 插件手动导出、更新）
+│   ├─ Prefab.lua               # 当前项目的预设资源（需通过 Eggitor 插件手动导出、更新）
+│   └─ UINodes.lua              # 当前项目的 UI 节点（需通过 Eggitor 插件手动导出、更新）
+├─ common/                   # 客户端、服务端同时使用的 Lua 脚本
+├─ client/                   # 只有客户端使用的 Lua 脚本
+│   └─ main.lua                 # 客户端逻辑入口文件
+├─ server/                   # 只有服务端使用的 Lua 脚本
+│   └─ main.lua                 # 服务端逻辑入口文件
+└─ log.txt                   # 日志文件
+```
+
+## 注意事项
+
+- 文件编辑
+    - 优先使用提供的工具编辑文件（避免造成编码不一致等问题）
+    - 如果发现有专门的编辑文件用工具则**一律不要**使用其他方式编辑文件（比如使用命令行）

@@ -23,7 +23,7 @@ description: |
 
 > 后续将补充更多优化项（如 LOD、组件合批等）。
 
-## 技能联动
+## 设置与排查
 
-- CLI / EditorAPI 用法（`editor:GetService('World')`、`$CLI exec`）以 [eggy-se-editor-cli](../eggy-se-editor-cli/SKILL.md) 为权威。
-- 怀疑运行时异常（物体消失 / 脚本取不到）由误设优化属性导致 → 联动 [eggy-dev-debug](../eggy-dev-debug/SKILL.md) 排查。
+- 修改前先定位目标实例和单位，按[设置与验证](references/static-optimization.md#设置与验证)预演、写入并回读。
+- 怀疑运行时异常（物体消失 / 脚本取不到）由误设优化属性导致，按[误用诊断](references/static-optimization.md#误用诊断)复现并查看本轮日志。

@@ -7,8 +7,8 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v1.0.0-FFB6C1?logo=git&logoColor=white" alt="v1.0.0">
-  <img src="https://img.shields.io/badge/Agent%20Skills-14%20sub--skills-8A2BE2" alt="14 个子技能">
+  <img src="https://img.shields.io/badge/version-v1.1.0-FFB6C1?logo=git&logoColor=white" alt="v1.1.0">
+  <img src="https://img.shields.io/badge/Agent%20Skills-17%20sub--skills-8A2BE2" alt="17 个子技能">
   <a href="https://github.com/jiangjunc/eggy-skills/releases"><img src="https://img.shields.io/badge/release-zip-2ea44f?logo=github&logoColor=white" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea44f" alt="MIT License"></a>
   <a href="https://github.com/jiangjunc/eggy-shot"><img src="https://img.shields.io/badge/tool-eggy--shot%202.0.0-FF8C00" alt="eggy-shot 2.0.0"></a>
@@ -23,11 +23,12 @@
 
 - [特性](#特性)
 - [快速开始](#快速开始)
-- [14 个子技能](#14-个子技能)
+- [17 个子技能](#17-个子技能)
 - [随包工具](#随包工具)
 - [一次典型协作](#一次典型协作)
 - [设计原则](#设计原则)
 - [项目结构](#项目结构)
+- [与官方编辑器 skills 同步](#与官方编辑器-skills-同步)
 - [构建发行包](#构建发行包)
 - [常见问题](#常见问题)
 - [参与贡献](#参与贡献)
@@ -39,7 +40,7 @@
 
 **1. 从一句创意走到跑测通过**
 
-- 10 个阶段的子技能串成一条线：设计 → 计划 → 查界面 → 写代码 → 操作编辑器 → 测试 → 跑测 → 排错 → 性能 → 插件；
+- 12 个阶段的子技能串成一条线：设计 → 计划 → 查界面 → 写代码 → 搭场景 → 理资产 → 操作编辑器 → 测试 → 跑测 → 排错 → 性能 → 插件；
 - 每个阶段都有明确的"只负责 / 不负责"，避免 Agent 用下游技能替代上游职责；
 - 产出物落盘：设计文档、TODO / Plan、测试用例、截图与导出快照，而不是只在对话里说。
 
@@ -49,10 +50,10 @@
 - 技能包把"确认引擎线"写成第一步：能从项目特征判断就判断，判断不了就直接问用户，**绝不猜**；
 - 跨线套 API 是这个领域最常见的致命错误，这一层闸门就是用来挡它的。
 
-**3. 14 个子技能 + 12 个子特性，按需加载**
+**3. 17 个子技能 + 20 余个子特性，按需加载**
 
-- 引擎线无关 3 个：游戏设计、开发计划、截图录屏；
-- FS 线 6 个、SE 线 5 个，父技能内部再挂 12 个更细的子特性（EUI、单位、通信、发布、GM 面板等）；
+- 引擎线无关 2 个：游戏设计、开发计划；
+- FS 线 7 个（含截屏工具 `eggy-shot`）、SE 线 8 个，父技能内部再挂 EUI、单位、双端通信、蒙太奇、材质皮肤、发布、测试框架等更细的子特性；
 - Agent 只读当前任务需要的一到两个 `SKILL.md`，不会一次性把整包塞进上下文。
 
 **4. 三个随包工具，解压即用**
@@ -113,36 +114,40 @@ Agent 应当先确认引擎线，再加载 `eggy/SKILL.md` 与对应子技能。
 
 删掉 skills 目录下的 `eggy/` 文件夹即可，不写注册表、不留后台进程。
 
-## 14 个子技能
+## 17 个子技能
 
 Agent 会按任务阶段只加载其中一到两个。
 
-### 引擎线无关（3 个）
+### 引擎线无关（2 个）
 
 | 子技能 | 何时加载 | 内容 |
 | --- | --- | --- |
 | [`eggy-design`](eggy/references/eggy-design/SKILL.md) | 只有一个模糊创意，需要梳理核心机制、规则、胜负条件 | 游戏设计顾问，把想法收敛成可落地的系统设计文档 |
 | [`eggy-dev-plan`](eggy/references/eggy-dev-plan/SKILL.md) | 要为整个游戏 / 某个系统 / 单个功能排计划 | 按范围评估复杂度，生成粒度合适的 Markdown TODO / Plan，并跟踪进度 |
-| [`eggy-shot`](eggy/references/eggy-shot/SKILL.md) | 要截编辑器窗口 / 单个面板 / 多开批量 / 录一段操作 | 窗口与模块截图、录屏、帧流；输出 PNG + JSON 元信息 |
 
-### FS 帧同步线（6 个）
+### FS 帧同步线（7 个）
 
 | 子技能 | 何时加载 | 内容 |
 | --- | --- | --- |
 | [`eggy-lua-coding`](eggy/references/eggy-lua-coding/SKILL.md) | 写运行时 Lua、开发自定义玩法 | Lua 开发指南：流程、API 探索、核心代码模式、编码规则 |
-| [`eggy-editor-cli`](eggy/references/eggy-editor-cli/SKILL.md) | 试玩 / 停止 / 查状态 / 搭场景 / 改 EUI | 通过 `editor-cli` 子命令与 `exec` 操控编辑器 |
+| [`eggy-editor-cli`](eggy/references/eggy-editor-cli/SKILL.md) | 试玩 / 停止 / 查状态 / 搭场景 / 改 EUI | 通过 `editor-cli` 子命令与 `exec` 操控编辑器；子特性含 EUI 编辑与蒙太奇剪辑 |
 | [`eggy-qa`](eggy/references/eggy-qa/SKILL.md) | 功能新增或修改后的回归验证 | 测试策略、用例、断言与回归 |
 | [`eggy-playtest`](eggy/references/eggy-playtest/SKILL.md) | 改完代码要验证能不能跑 | 「试玩 → 等待 → 停止 → 读日志 → 修复」闭环，上限 5 轮 |
 | [`eggy-dev-debug`](eggy/references/eggy-dev-debug/SKILL.md) | 编辑过程中遇到 bug | 编辑期问题的定位与修复验证 |
 | [`eggy-log-triage`](eggy/references/eggy-log-triage/SKILL.md) | 用户说"有报错 / 调试失败" | 读 `log.txt` 与 CLI 日志，归因并给修复建议 |
 
-### SE 状态同步线（5 个）
+| [`eggy-shot`](eggy/references/eggy-shot/SKILL.md) | 要截编辑器窗口 / 单个面板 / 多开批量 / 录一段操作 | 窗口与模块截图、录屏、帧流；输出 PNG + JSON 元信息 |
+
+### SE 状态同步线（8 个）
 
 | 子技能 | 何时加载 | 内容 |
 | --- | --- | --- |
-| [`eggy-se-lua-coding`](eggy/references/eggy-se-lua-coding/SKILL.md) | 写状态同步 Lua | Lua 开发指南；子特性含 EUI、单位、客户端服务端通信 |
-| [`eggy-se-editor-cli`](eggy/references/eggy-se-editor-cli/SKILL.md) | 试玩 / 查状态 / 改 EUI / 搭场景 / 单资产发布 | SE 线 CLI 与 EditorAPI 用法的权威来源 |
-| [`eggy-se-qa`](eggy/references/eggy-se-qa/SKILL.md) | SE 功能的回归与验证 | 单元测试、集成测试、GM 面板、EUI 测试 |
+| [`eggy-se-lua-coding`](eggy/references/eggy-se-lua-coding/SKILL.md) | 写状态同步 Lua | Lua 开发指南；子特性含单位、双端通信；UI 交给 `eggy-se-ui-dev` |
+| [`eggy-se-editor-cli`](eggy/references/eggy-se-editor-cli/SKILL.md) | 试玩 / 查状态 / 截图 / 代码同步 | SE 线 CLI 用法的权威来源，含截图、代码同步、状态感知 |
+| [`eggy-se-ui-dev`](eggy/references/eggy-se-ui-dev/SKILL.md) | 建 / 改 / 查 UI 节点、切画布、生成 EggyUI 代码、UI 验收 | 编辑态 EUI 节点与属性 + 运行时 EggyUI（14 篇控件文档、预设、样式、小游戏模板） |
+| [`eggy-se-scene-building`](eggy/references/eggy-se-scene-building/SKILL.md) | 按参考图 / 平面图 / 文字搭场景，白模、材质、皮肤挂载 | 布局与几何校准、碰撞通行、材质与皮肤、脚本化搭建与验收 |
+| [`eggy-se-asset-management`](eggy/references/eggy-se-asset-management/SKILL.md) | 查官方资源、盘点自定义资产、查引用、导入导出、发布 | 资产目录与迁移、整理清理、发布流程、皮肤字段 |
+| [`eggy-se-lua-test-automation`](eggy/references/eggy-se-lua-test-automation/SKILL.md) | 单元测试、运行时集成测试、跨端 E2E | 可直接落盘的测试框架与测试指南 |
 | [`eggy-se-perf`](eggy/references/eggy-se-perf/SKILL.md) | 地图卡顿、渲染或物理开销高 | 编辑时标记 + 运行时自动优化的两段式方案 |
 | [`eggy-se-plugin-dev`](eggy/references/eggy-se-plugin-dev/SKILL.md) | 做 UGC H5 插件界面 | 基于 PyQt5 WebChannel 的前后端通信与编辑器 API 调用 |
 
@@ -197,22 +202,25 @@ eggy-skills/
 │   │   ├── eggy-modules.ini.example
 │   │   ├── eui.exe                # EUI 离线导出（2.0.0）
 │   │   └── eui-LICENSE.txt
-│   ├── references/                # 14 个子技能 + _shared 公共文档
-│   │   ├── _shared/               # tooling / eui-export / asset-catalog
+│   ├── references/                # 17 个子技能 + _shared 公共文档
+│   │   ├── _shared/               # rules/（官方全局规则）、official-api-changelog、tooling、eui-export、asset-catalog
 │   │   ├── eggy-design/
 │   │   ├── eggy-dev-plan/
 │   │   ├── eggy-shot/
-│   │   ├── eggy-lua-coding/       # 含 features/eggy-eui-lua-dev
-│   │   ├── eggy-editor-cli/       # 含 features/eggy-editor-cli-eui
+│   │   ├── eggy-lua-coding/       # 含 features/eggy-eui-lua-dev、demos、patterns
+│   │   ├── eggy-editor-cli/       # 含 features/eggy-editor-cli-eui、eggy-editor-cli-montage
 │   │   ├── eggy-qa/               # 含 features/eggy-qa-eui
 │   │   ├── eggy-playtest/
 │   │   ├── eggy-dev-debug/
 │   │   ├── eggy-log-triage/
-│   │   ├── eggy-se-lua-coding/    # 含 EUI / 单位 / 通信子特性
-│   │   ├── eggy-se-editor-cli/    # 含 EUI / 发布子特性 + capture.md
-│   │   ├── eggy-se-qa/            # 含单元 / 集成 / GM / EUI 子特性
+│   │   ├── eggy-se-lua-coding/    # 含单位 / 双端通信子特性 + demos
+│   │   ├── eggy-se-editor-cli/    # 含 capture.md / code-sync.md / state-awareness.md
+│   │   ├── eggy-se-ui-dev/        # 编辑态 EUI + 运行时 EggyUI（api / presets / styles / mini-game）
+│   │   ├── eggy-se-scene-building/ # visual / physical / common + assets
+│   │   ├── eggy-se-asset-management/
+│   │   ├── eggy-se-lua-test-automation/ # 含可直接落盘的测试框架
 │   │   ├── eggy-se-perf/
-│   │   └── eggy-se-plugin-dev/
+│   │   └── eggy-se-plugin-dev/    # 含 lib/model_preview
 │   └── official-assets/           # 官方资源 CSV + 预览图
 ├── scripts/
 │   ├── build-release.ps1          # 打 zip + SHA256（Windows）
@@ -225,21 +233,30 @@ eggy-skills/
 └── LICENSE
 ```
 
+## 与官方编辑器 skills 同步
+
+`eggy/references/` 下每个子技能目录都是编辑器随附官方 skills 的**原样镜像**（来源：`~/.eggitor/fs/.codemaker/skills`、`~/.eggitor/se/.codemaker/skills`），当前对应官方快照 **2026-11-28**，本仓库同步日 **2026-12-11**。
+
+- 官方文件不做本地改写，升级时整目录覆盖；本地增补只写在根 `SKILL.md` 与 `references/_shared/`（全局规则、API 台账、工具定位）。
+- 近两个月新增 API 与踩坑集中在 [`eggy/references/_shared/official-api-changelog.md`](eggy/references/_shared/official-api-changelog.md)，不在别处重复记。
+- 自行同步的步骤：编辑器升级后，把 `.codemaker/skills` 下的同名子技能目录覆盖到 `eggy/references/`，再补 `_shared/rules/`，跑一遍自检后按 `vX.Y.Z` 发版。
+- 中文文件名请用 UTF-8 原样拷贝，避免压缩/解压工具把它转成乱码（本仓库已修正过一次）。
+
 ## 构建发行包
 
 ```powershell
-pwsh scripts/build-release.ps1 -Version v1.0.0
-# 产物：dist/eggy-skills-v1.0.0.zip 与 .sha256
+pwsh scripts/build-release.ps1 -Version v1.1.0
+# 产物：dist/eggy-skills-v1.1.0.zip 与 .sha256
 ```
 
 ```bash
-bash scripts/build-release.sh v1.0.0
+bash scripts/build-release.sh v1.1.0
 ```
 
 zip 内只有一个顶层 `eggy/` 目录，解压即可拖进 skills 目录。推送 `v*` 标签会触发 GitHub Actions 自动打包并创建 Release：
 
 ```bash
-git tag v1.0.0 && git push origin v1.0.0
+git tag v1.1.0 && git push origin v1.1.0
 ```
 
 ## 常见问题

@@ -2,6 +2,33 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 的结构，版本号使用 `MAJOR.MINOR.PATCH`。
 
+## [1.1.0] - 2026-12-11
+
+与编辑器随附官方 skills（FS / SE 两条线）做了一次全量对齐：覆盖 213 个官方文件（新增 108、更新 36），子技能从 14 个扩到 17 个。
+
+### Added
+
+- **SE 新子技能 4 个**：`eggy-se-ui-dev`（编辑态 EUI 节点 + 运行时 EggyUI 全量控件文档、预设、样式、小游戏模板）、`eggy-se-scene-building`（布局与几何校准、碰撞通行、材质与皮肤挂载、脚本化搭建）、`eggy-se-asset-management`（资源查找、资产整理、引用查询、发布、皮肤字段）、`eggy-se-lua-test-automation`（可直接落盘的单元 / 集成 / E2E 测试框架）。
+- **FS 蒙太奇子特性** `features/eggy-editor-cli-montage/`：轨道与 socket 查询脚本、数据包，配合 `eggy-editor-cli` 做剪辑类操作。
+- **官方全局规则** `eggy/references/_shared/rules/eggy-fs.mdc`、`eggy-se.mdc`：红线、术语、CLI 定位，进子技能前先读。
+- **API 变更台账** `eggy/references/_shared/official-api-changelog.md`：2026-10~12 两条线的版本差异、编辑器新服务、`Color` → `Color3` 等易错点与核对方式。
+- 根 `SKILL.md` 重写：新增"同步状态""通用约定（8 条）""职责边界"，明确官方目录不可手改、本地增补只进 `_shared/`。
+
+### Changed
+
+- SE 线测试职责从 `eggy-se-qa` 迁移到 `eggy-se-lua-test-automation`，旧 SE QA / EUI / 发布 / 场景文档退出主线。
+- `eggy-se-lua-coding` 的 EUI 内容剥离，UI 统一走 `eggy-se-ui-dev`；FS / SE 各自的事实源与子特性入口重新对齐官方结构。
+- `official-assets/` 与各子技能 `demos/`、`patterns/` 随官方版本一并更新。
+
+### Fixed
+
+- 修正 39 个被压缩工具转成乱码的中文文件名（`eui_img_presets` 预设文档），恢复为 UTF-8 原名，与官方目录逐一对齐。
+
+### Notes
+
+- 被替代的旧文档归档在 `eggy/references/_archive/`（`*.zip` 已在 `.gitignore` 中排除，不随仓库分发）。
+- 官方快照日 2026-11-28，本版同步日 2026-12-11；官方编辑器再升级后按 README「与官方编辑器 skills 同步」重新对齐。
+
 ## [1.0.0] - 2026-11-29
 
 首个公开发行版：把原先分散的 14 个蛋仔派对开发技能合并成一个可导入 Agent 的技能包，并把两个常用编辑器工具随包分发。

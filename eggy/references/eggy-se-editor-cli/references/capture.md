@@ -9,39 +9,38 @@ AI 取画面的唯一权威说明。所有需要"看一眼画面"的场景都按
 | 场景 | 通道 | 说明 |
 |---|---|---|
 | EUI 视觉检查、试玩验证、跑测 | `$CLI screenshot game` | 需试玩运行中；画面与运行时一致；引擎帧缓冲直读，锁屏/最小化/被遮挡也能出图 |
-| 场景构图、素材渲染自查、需要纯画面 | `$CLI screenshot offscreen` | 离屏渲染，无编辑器界面、无网格；窗口不可见也能出图 |
-| 必须看编辑器界面本身（菜单/面板/编辑态） | `eggy-shot` | 系统窗口层抓取，最小化或被遮挡也能出图、不抢焦点；画面含编辑器绘制物。只要某个面板时用 `--region <id>`（先 `--modules` 看清单） |
+| 场景构图、素材渲染自查、窗口不可见或被遮挡、需要纯画面 | `$CLI screenshot offscreen` | 离屏渲染，无编辑器界面、无网格；窗口不可见也能出图 |
+| 必须判读编辑器材质与色调，或需要编辑器界面本身 | `$CLI screenshot editor` | 含编辑器界面，画面最脏 |
 
 > **落地状态**：`screenshot offscreen` 这一档尚待 CLI 落地（`editor_cli` 仓 `openspec/changes/add-offscreen-capture`）。
-> 发布前，编辑态看场景请用 `eggy-shot`（含编辑器界面）或试玩中的 `screenshot game`；敲 `offscreen` 会报 `ARGUMENT_ERROR`。
-> `eggy-shot` 随本技能包分发（`bin/eggy-shot.exe`，v2.0.0，仅 Windows），用法见 [eggy-shot](../../eggy-shot/SKILL.md)。多开时先 `--list --json` 拿 pid / 序号，再 `--pid` 或 `--index` 精确锁定。
+> 发布前，编辑态看场景请用 `screenshot editor`（含编辑器界面）或试玩中的 `screenshot game`；敲 `offscreen` 会报 `ARGUMENT_ERROR`。
 
-**默认走试玩画面。** 需要判读运行时表现时，先 `play start` 再 `screenshot game`；只有"必须看编辑器界面本身"时，才用 `eggy-shot`。
+**默认走离屏。** 编辑态要看场景，一律 `screenshot offscreen`；只有在"必须看到编辑器界面"或"必须判读界面里的材质表现"时，才用 `screenshot editor`。
 
 ```bash
-# 试玩中看 EUI 表现（默认）
+# 编辑态看一片场景（离屏档落地前用编辑器界面档；落地后改用 `screenshot offscreen --name <单位名> --view iso45`）
+$CLI --json screenshot editor -o ./tmp/look.png
+
+# 试玩中看 EUI 表现
 $CLI --json screenshot game -o ./tmp/ui-check.png
 
-# 编辑态看编辑器窗口（只看场景用 viewport，看面板用 --region）
-eggy-shot --pid <pid> --region viewport -o ./tmp/look.png
-
-# 只要纯净场景（offscreen 落地后）
-$CLI --json screenshot offscreen --name <单位名> --view iso45 -o ./tmp/look.png
+# 确实需要编辑器界面本身
+$CLI --json screenshot editor -o ./tmp/editor-ui.png
 ```
 
 ## 二、画面里不该有的东西
 
 编辑器界面截图的画面里天然带着编辑器自己的绘制内容：空间标尺网格（格子尺寸线）、坐标轴、选中描边、AOI 框、面板与菜单。这些都不是场景内容。
 
-1. **默认不要让网格出现在画面里**：编辑态优先走离屏，离屏默认不画网格、坐标轴、边界框、ID 标记。不要为了"顺手"给离屏图加 `--overlay`。
-   `eggy-shot` 抓的是窗口原样，**不会**替你隐藏网格、坐标轴、选中描边，也没有 `grid_drawn` 字段。用它看图时，先把画面里属于编辑器的绘制物认出来，再判读场景内容。只想避开编辑器 UI 时，用 `--region viewport` 只截中央游戏视窗（没有该子窗口的普通窗口会按比例估算，`--modules` 标"估算视窗"）。
-   `eggy-shot` 默认 `--minimized skip`：窗口保持最小化，取 DWM 缓存帧，不改变窗口状态、不抢焦点；最小化期间场景不刷新，拿到的是"最小化前最后一帧"，需要最新帧才用 `--minimized auto`（会短暂呼出窗口）。
-   桌面锁屏或没有可呈现桌面时，任何窗口抓图都拿不到可信内容；此时改用 `screenshot game`（试玩中）或离屏。图里是不是目标画面，必须先看 JSON 自述与画面本身确认，不能默认"有图就是编辑器"。
+1. **默认不要让网格出现在画面里**：编辑态默认走离屏，离屏默认不画网格、坐标轴、边界框、ID 标记。不要为了"顺手"给离屏图加 `--overlay`。
+   `screenshot editor` 抓编辑器窗口时同样默认隐藏空间标尺（网格），抓完立即恢复；回报里 `grid_drawn` 为 `false` 表示这次确实没有网格。
+   确实要判读格子尺寸时用 `screenshot editor --with-grid` 保留网格，此时 `grid_drawn` 为 `true`，必须按下面第 5 条说明它是什么。
+   窗口最小化时抓图方会先恢复窗口、抓完再最小化回去，回报 `window_adjusted` 为 `true`：最小化的窗口没有可合成画面（矩形塌成标题栏大小），不恢复就只能拿到 1×1。但**锁屏或没有可呈现的桌面时任何窗口抓图都拿不到编辑器内容**（会拍到锁屏/桌面）：锁屏时 `screenshot editor` 直接报错（不会拿锁屏画面冒充编辑器内容），此时改用离屏。图里是不是编辑器内容，必须先看自述与画面本身确认，不能默认"有图就是编辑器"。
    试玩中的 `screenshot game` 不受桌面状态影响：它先让引擎把自己的帧缓冲落盘再读回，不经桌面合成，锁屏 / 最小化 / 被遮挡都能出图，自述里 `capture_path` 为 `engine`。
-2. **网格 = 编辑器空间标尺，不是几何体**。它表示"一格多少米"，用于人工对齐时判读距离。不得把格线当作物体边界、地面接缝或贴图纹理。
-3. **禁止用带网格的图做尺寸与对齐结论**：需要判读格子尺寸时，必须显式开启网格，并在结论里写明"图中的格线是编辑器空间标尺，一格等于多少米"。
+2. **网格 = 编辑器空间标尺，不是几何体**。它表示"一格多少单位"，用于人工对齐时判读距离。AI MUST NOT 把格线当作物体边界、地面接缝或贴图纹理。
+3. **禁止用带网格的图做尺寸与对齐结论**：需要判读格子尺寸时，必须显式开启网格，并在结论里写明"图中的格线是编辑器空间标尺，一格等于多少单位"。
 4. **不确定就标注**：图中出现无法解释的元素（异常格线、色块、边框）时，标注为"未解释元素"，不得据此下结论。
-5. **开工前先确认有没有网格**：用离屏时看 `grid_drawn`；用 `eggy-shot` 时直接看画面并对照编辑器当前状态。有网格就必须先说明"这是空间标尺、一格等于多少米"，再谈尺寸或对齐。
+5. **按自述判断有没有网格**：`grid_drawn` 为 `false` 才允许按"无网格"解读；为 `true`（或编辑器窗口本身带着网格）时，必须先说明"这是空间标尺、一格等于多少单位"，再谈尺寸或对齐。
 
 ## 三、只截指定内容
 
@@ -70,7 +69,7 @@ $CLI --json screenshot offscreen --name <单位名> --view iso45 -o ./tmp/look.p
 
 ### 4.2 取景中心怎么判准
 
-1. **取景中心 = 目标包围盒中心**。离屏档的自述里给出 `camera.applied.focus_pos`（本次取景中心）与取景目标的包围盒（中心 / 半径 / 目标名单），两者一致才算对准。CLI 侧**没有独立的 AABB 读法**（`scene metrics` 不存在；SE 沙箱禁止直接访问 `EditorAPI`），核对以该自述为准。
+1. **取景中心 = 目标包围盒中心**。离屏档的自述里给出 `camera.applied.focus_pos`（本次取景中心）与取景目标的包围盒（中心 / 半径 / 目标名单），两者一致才算对准。CLI 侧**没有独立的 AABB 读法**（`scene metrics` 不存在；编辑器沙箱禁止直接访问 `EditorAPI`），核对以该自述为准。
 2. **先看自述里的目标名单与包围盒，再看图**：同名多个会被合成一个包围盒；框进来的东西和想看的不是一回事时，问题在目标选择，不在相机。
 3. **目标选择优先级**：精确 `--name` → `--selector {"uids":[...]}`（同名多个时唯一可靠）→ `--name-like`（只用于"看这一片有什么"）→ `--point`（不框物体，只对点）。
 4. **同名多个单位会被合成一个包围盒**，等于"框住全部"，不是"逐个看"；只看其中一个必须用它的 uid。
@@ -107,20 +106,18 @@ distance = pad × aabb_radius / sin(fov / 2)
 | 通道 | 默认最长边 | 默认格式 | 何时提升 |
 |---|---|---|---|
 | `screenshot offscreen` | 1024 | jpeg | 判读贴图细节时显式 png 并提高最长边 |
-| `screenshot game` | 1280 | jpeg | 需要纹理、文字、控件细节时显式 png 并提高最长边 |
-| `eggy-shot` | 区域原始尺寸（`--region` / `--rect` 决定） | png（按扩展名可 jpg/bmp） | 体积过大时用 `--region`/`--rect` 缩小区域，或 `-o .jpg --quality <n>` |
+| `screenshot editor` | 1280 | jpeg | 需要纹理、文字、控件细节时显式 png 并提高最长边 |
+| `screenshot game` | 1280 | jpeg | 同上 |
 
-默认档位就是 CLI 的默认值，不用每次手动指定。实测：离屏 `screenshot offscreen` 1280×720 PNG 是 345 KB，默认档输出 1024×576 jpeg 只有 50 KB；`screenshot game` 默认档 jpeg 约 149 KB。少改默认、少截几张，就是省上下文。
+默认档位就是 CLI 的默认值，不用每次手动指定。实测默认一枪：离屏 `screenshot offscreen` 1280×720 PNG 是 345 KB，默认档输出 1024×576 jpeg 只有 50 KB；窗口 `screenshot editor` 1280 宽的 PNG 是 465 KB，默认档 jpeg 是 149 KB。少改默认、少截几张，就是省上下文。
 
 **开关名**（只在需要偏离默认档时才写）：
 
 - `--format png|jpeg|jpg`（默认 `jpeg`）、`--quality 1-100`（默认 85，PNG 忽略）
-- `--max-edge <px>` 最长边（离屏默认 1024，`screenshot game` 默认 1280）
+- `--max-edge <px>` 最长边（离屏默认 1024，`screenshot editor` / `game` 默认 1280）
 - `-o, --output <path>` 固定输出路径；默认落到编辑器侧 `<doc_dir>/editor_cli_screenshots/<target>-<ts>.<ext>`
 - `--no-clobber` 目标已存在时改成 `-<N>` 兄弟名，不覆盖
 - `--stdout` 原始字节流到 stdout；**不能与 `--json` 同用**
-
-`eggy-shot` 没有 `--format`/`--max-edge` 这类开关，但输出格式跟随 `-o` 扩展名（`.png` / `.jpg` / `.bmp`），JPEG 可用 `--quality` 控制；体积主要靠 `--region <id>` / `--rect x,y,w,h` 只截需要的那块来控制。
 
 > 文件名后缀跟着格式走：默认 jpeg 时写 `-o ./tmp/look.png`，实际落地是 `./tmp/look.jpg`；要 `.png` 就显式 `--format png`。
 1. **不需要细节就不要提档**：构图、位置、数量这类判读，jpeg 完全够用。

@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>GmPanel Mock v1 - 暗色书签风</title>
+<style>
+  /* ===== 设计变量(v3 - 整体压暗,加大卡片对比) ===== */
+  :root {
+    --bg-page:        #04060c;
+    --bg-panel:       #0e121c;
+    --bg-header:      #0a0e18;
+    --bg-button:      rgba(255,255,255,.04);
+    --bg-card:        #141a2a;
+    --bg-card-hover:  #1a2236;
+    --bg-card-icon:   #1c2436;
+
+    --tab-bg-deep:    #0c101a;   /* 凹陷的未选中 Tab */
+    --tab-bg-rise:    #222c42;   /* 凸起的选中 Tab(明显亮一档) */
+    --tab-edge:       #1a2030;
+
+    --line:           #2a3450;
+    --line-soft:      #1a2236;
+
+    --txt-strong:     #f0f5ff;   /* 主文字(更亮) */
+    --txt-normal:     #dce4f4;   /* 按钮文字 */
+    --txt-mute:       #a0acc4;   /* 次要 */
+    --txt-faint:      #626e84;
+
+    --accent-info:    #78beff;
+    --accent-pos:     #6ef0a0;   /* 正向(提亮) */
+    --accent-neg:     #ff8c8c;   /* 负向(提亮) */
+    --accent-warn:    #ffd264;
+
+    --accent-pos-dim: #2a8a52;
+    --accent-neg-dim: #b84545;
+    --accent-info-dim:#2d6db8;
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-pill: 999px;
+
+    --shadow-card: 0 2px 6px rgba(0,0,0,.55);
+    --shadow-rise: 0 4px 12px rgba(0,0,0,.6);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+    background: linear-gradient(180deg, #0a0e18 0%, #141a2a 100%);
+    color: var(--txt-strong);
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 24px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  /* ============================================ */
+  /*  左半屏:GmPanel 暗色书签风主稿                */
+  /* ============================================ */
+  .gm-panel {
+    background: var(--bg-panel);
+    border-radius: 14px;
+    overflow: visible;
+    position: relative;
+    min-height: 720px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.5);
+  }
+
+  /* 顶部飘带(参考图同结构,暗色版) */
+  .gm-header {
+    position: relative;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+  }
+  .gm-header::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0;
+    width: 220px;
+    height: 56px;
+    background: var(--bg-header);
+    /* 异形飘带:左方右斜尾 */
+    clip-path: polygon(0 0, 200px 0, 220px 100%, 0 100%);
+    z-index: 1;
+  }
+  .gm-title-pill {
+    position: relative;
+    z-index: 2;
+    background: var(--bg-card);
+    color: var(--txt-strong);
+    padding: 6px 22px;
+    border-radius: var(--radius-pill);
+    font-size: 16px;
+    font-weight: 600;
+    margin-left: 8px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+  }
+  .gm-header-actions {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .icon-btn {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    color: var(--txt-normal);
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    transition: background .15s;
+  }
+  .icon-btn:hover { background: var(--bg-card-hover); }
+  .icon-btn.close { color: var(--accent-neg); border-color: rgba(255,122,122,.3); }
+
+  /* 主体区:左 Tab 书签 + 右内容 */
+  .gm-body {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    min-height: 560px;
+  }
+
+  /* —— 左侧书签 Tab —— */
+  .tab-rail {
+    padding-top: 12px;
+    background: transparent;
+    position: relative;
+  }
+  .tab {
+    position: relative;
+    display: block;
+    height: 44px;
+    line-height: 44px;
+    margin-bottom: 4px;
+    padding-left: 18px;
+    color: var(--txt-mute);
+    font-size: 14px;
+    cursor: pointer;
+    background: var(--tab-bg-deep);
+    border-radius: 0 0 0 0;
+    /* 书签形:右侧斜入,模拟"凹回去" */
+    clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%);
+    transition: all .15s;
+  }
+  .tab:hover {
+    background: #1d2438;
+    color: var(--txt-normal);
+  }
+  .tab.active {
+    background: var(--tab-bg-rise);
+    color: var(--txt-strong);
+    font-weight: 600;
+    /* 选中态:向右"咬"出去,与内容区咬合 */
+    clip-path: polygon(0 0, 100% 0, 100% 50%, 100% 100%, 0 100%);
+    box-shadow: var(--shadow-rise);
+    z-index: 2;
+  }
+  .tab.active::after {
+    /* 选中 Tab 的左侧高亮条 */
+    content: '';
+    position: absolute;
+    left: 0; top: 8px; bottom: 8px;
+    width: 3px;
+    background: var(--accent-info);
+    border-radius: 0 2px 2px 0;
+  }
+
+  /* —— 右侧内容区 —— */
+  .content-area {
+    background: var(--tab-bg-rise);
+    /* 内容区与选中 Tab 颜色一致,形成"咬合" */
+    border-radius: 0 12px 12px 0;
+    padding: 16px;
+    overflow-y: auto;
+  }
+
+  /* —— 卡片化的属性行 —— */
+  .prop-card {
+    background: var(--bg-card);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: var(--shadow-card);
+    border: 1px solid var(--line-soft);
+    transition: background .12s;
+  }
+  .prop-card:hover { background: var(--bg-card-hover); }
+  .prop-label {
+    color: var(--txt-mute);
+    font-size: 13px;
+    flex-shrink: 0;
+    min-width: 140px;
+  }
+  .prop-value {
+    color: var(--txt-strong);
+    font-size: 14px;
+    font-weight: 500;
+    flex: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .prop-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  /* —— 按钮:深底浅描边 + 中性文字 + 语义换色 —— */
+  .btn {
+    background: var(--bg-button);
+    border: 1px solid var(--line);
+    color: var(--txt-normal);
+    padding: 4px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+    min-width: 44px;
+    transition: all .12s;
+    font-variant-numeric: tabular-nums;
+  }
+  .btn:hover {
+    background: rgba(255,255,255,.08);
+    border-color: #3a4666;
+    color: var(--txt-strong);
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn.pos {
+    color: var(--accent-pos);
+    border-color: rgba(61,209,122,.25);
+  }
+  .btn.pos:hover {
+    background: rgba(61,209,122,.08);
+    border-color: rgba(61,209,122,.5);
+  }
+  .btn.neg {
+    color: var(--accent-neg);
+    border-color: rgba(255,122,122,.25);
+  }
+  .btn.neg:hover {
+    background: rgba(255,122,122,.08);
+    border-color: rgba(255,122,122,.5);
+  }
+  .btn.toggle {
+    color: var(--accent-info);
+    border-color: rgba(74,158,255,.25);
+  }
+  .btn.toggle:hover {
+    background: rgba(74,158,255,.08);
+    border-color: rgba(74,158,255,.5);
+  }
+
+  /* —— 底部日志区 —— */
+  .log-section {
+    margin-top: 14px;
+    background: var(--bg-card);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    border: 1px solid var(--line-soft);
+  }
+  .log-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .log-title { font-size: 13px; color: var(--txt-normal); font-weight: 600; }
+  .log-list {
+    background: var(--bg-page);
+    border-radius: 6px;
+    padding: 8px 10px;
+    max-height: 120px;
+    overflow-y: auto;
+    font-family: "Consolas", "Monaco", monospace;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .log-line { color: var(--txt-mute); }
+  .log-line .tag { color: var(--accent-info); }
+  .log-line .val { color: var(--txt-strong); }
+
+  /* ============================================ */
+  /*  右半屏:候选元素并排陈列                       */
+  /* ============================================ */
+  .swatches {
+    background: var(--bg-panel);
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.5);
+    height: fit-content;
+  }
+  .swatches h2 {
+    font-size: 13px;
+    color: var(--txt-mute);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin: 0 0 12px;
+    font-weight: 500;
+  }
+  .swatches h3 {
+    font-size: 12px;
+    color: var(--txt-faint);
+    margin: 18px 0 8px;
+    font-weight: 400;
+  }
+  .swatch-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  /* 按钮变体 */
+  .btn-v-a { /* 当前主稿用的:深底浅描边 */
+    background: var(--bg-button);
+    border: 1px solid var(--line);
+    color: var(--txt-normal);
+    padding: 5px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+  .btn-v-b { /* 全实色填充 */
+    background: var(--tab-bg-rise);
+    border: 1px solid transparent;
+    color: var(--txt-strong);
+    padding: 5px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+  .btn-v-c { /* 药丸 */
+    background: var(--bg-button);
+    border: 1px solid var(--line);
+    color: var(--txt-normal);
+    padding: 4px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+  }
+  .btn-v-d { /* 双色描边强调 */
+    background: rgba(74,158,255,.06);
+    border: 1px solid rgba(74,158,255,.4);
+    color: var(--accent-info);
+    padding: 5px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+
+  /* Tab 变体 */
+  .tab-v-list { width: 100%; }
+  .tab-v-list .tab-mini {
+    display: block;
+    height: 36px;
+    line-height: 36px;
+    padding-left: 14px;
+    margin-bottom: 2px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--txt-mute);
+  }
+  .tab-v-list.simple .tab-mini.active {
+    background: rgba(74,158,255,.08);
+    color: var(--accent-info);
+    border-left: 3px solid var(--accent-info);
+    padding-left: 11px;
+  }
+  .tab-v-list.bookmark .tab-mini {
+    background: var(--tab-bg-deep);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%);
+    margin-bottom: 3px;
+  }
+  .tab-v-list.bookmark .tab-mini.active {
+    background: var(--tab-bg-rise);
+    color: var(--txt-strong);
+    clip-path: polygon(0 0, 100% 0, 100% 50%, 100% 100%, 0 100%);
+  }
+
+  .note {
+    color: var(--txt-faint);
+    font-size: 11px;
+    line-height: 1.5;
+    margin-top: 4px;
+  }
+
+  /* 颜色样块 */
+  .color-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .color-chip {
+    height: 36px;
+    border-radius: 6px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 3px;
+    font-size: 9px;
+    color: rgba(255,255,255,.7);
+    font-family: "Consolas", monospace;
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- ==================== 左:GmPanel 主稿 ==================== -->
+  <div class="gm-panel">
+
+    <div class="gm-header">
+      <div class="gm-title-pill">GM 调试面板</div>
+      <div class="gm-header-actions">
+        <button class="icon-btn" title="刷新">↻</button>
+        <button class="icon-btn close" title="关闭">×</button>
+      </div>
+    </div>
+
+    <div class="gm-body">
+
+      <!-- 左侧书签 Tab -->
+      <div class="tab-rail">
+        <div class="tab active">属性</div>
+        <div class="tab">移动</div>
+        <div class="tab">状态</div>
+        <div class="tab">生命</div>
+        <div class="tab">HPBar</div>
+        <div class="tab">物理</div>
+        <div class="tab">模型</div>
+        <div class="tab">座椅</div>
+      </div>
+
+      <!-- 右侧内容 -->
+      <div class="content-area">
+
+        <div class="prop-card">
+          <div class="prop-label">WalkSpeed</div>
+          <div class="prop-value">7.0</div>
+          <div class="prop-actions">
+            <button class="btn pos">+4</button>
+            <button class="btn neg">-4</button>
+          </div>
+        </div>
+
+        <div class="prop-card">
+          <div class="prop-label">JumpPower</div>
+          <div class="prop-value">23.0</div>
+          <div class="prop-actions">
+            <button class="btn pos">+2</button>
+            <button class="btn neg">-2</button>
+          </div>
+        </div>
+
+        <div class="prop-card">
+          <div class="prop-label">Health</div>
+          <div class="prop-value">100.0</div>
+          <div class="prop-actions">
+            <button class="btn pos">+20</button>
+            <button class="btn neg">-20</button>
+          </div>
+        </div>
+
+        <div class="prop-card">
+          <div class="prop-label">MaxHealth</div>
+          <div class="prop-value">100.0</div>
+          <div class="prop-actions">
+            <button class="btn pos">+50</button>
+            <button class="btn neg">-50</button>
+          </div>
+        </div>
+
+        <div class="prop-card">
+          <div class="prop-label">DisplayName</div>
+          <div class="prop-value">—</div>
+          <div class="prop-actions">
+            <button class="btn">自定义</button>
+            <button class="btn">还原</button>
+          </div>
+        </div>
+
+        <div class="prop-card">
+          <div class="prop-label">MaxMultiJumpCount</div>
+          <div class="prop-value">1</div>
+          <div class="prop-actions">
+            <button class="btn pos">+1</button>
+            <button class="btn neg">-1</button>
+          </div>
+        </div>
+
+        <div class="prop-card">
+          <div class="prop-label">Gravity</div>
+          <div class="prop-value">—</div>
+          <div class="prop-actions">
+            <button class="btn toggle">切换</button>
+          </div>
+        </div>
+
+        <div class="prop-card">
+          <div class="prop-label">AutoRotate</div>
+          <div class="prop-value">true</div>
+          <div class="prop-actions">
+            <button class="btn toggle">切换</button>
+          </div>
+        </div>
+
+        <!-- 日志区 -->
+        <div class="log-section">
+          <div class="log-header">
+            <div class="log-title">事件日志</div>
+            <button class="btn">清空</button>
+          </div>
+          <div class="log-list">
+            <div class="log-line"><span class="tag">[StateChanged]</span> Idle <span class="val">→ EggyRoll</span></div>
+            <div class="log-line"><span class="tag">[OnRollBegin]</span> &lt;Player1&gt;</div>
+            <div class="log-line"><span class="tag">[OnCollisionEnter]</span> 大地板 → BasePart</div>
+            <div class="log-line"><span class="tag">[StateChanged]</span> EggyRoll <span class="val">→ Idle</span></div>
+            <div class="log-line"><span class="tag">[OnLanded]</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 右:候选元素并排 ==================== -->
+  <div class="swatches">
+
+    <h2>按钮候选(选一种带回主稿)</h2>
+
+    <h3>A · 深底浅描边(当前主稿)</h3>
+    <div class="swatch-row">
+      <button class="btn-v-a">+4</button>
+      <button class="btn-v-a">-4</button>
+      <button class="btn-v-a">切换</button>
+      <button class="btn-v-a">自定义</button>
+    </div>
+    <p class="note">中性、克制,语义靠文字色区分。当前推荐。</p>
+
+    <h3>B · 实色填充(更"按得动")</h3>
+    <div class="swatch-row">
+      <button class="btn-v-b">+4</button>
+      <button class="btn-v-b">-4</button>
+      <button class="btn-v-b">切换</button>
+    </div>
+    <p class="note">视觉权重略高,密集排列时会显得拥挤。</p>
+
+    <h3>C · 药丸(更圆)</h3>
+    <div class="swatch-row">
+      <button class="btn-v-c">+4</button>
+      <button class="btn-v-c">-4</button>
+      <button class="btn-v-c">切换</button>
+    </div>
+    <p class="note">放松感更强,但与"调试面板"语义不太匹配。</p>
+
+    <h3>D · 强调色描边(主操作专用)</h3>
+    <div class="swatch-row">
+      <button class="btn-v-d">应用</button>
+      <button class="btn-v-d">提交</button>
+    </div>
+    <p class="note">仅用于"主 CTA",不用于 +/- 类高频操作。</p>
+
+    <h2 style="margin-top: 24px;">Tab 候选</h2>
+
+    <h3>A · 书签咬合(当前主稿)</h3>
+    <div class="tab-v-list bookmark">
+      <div class="tab-mini active">属性</div>
+      <div class="tab-mini">移动</div>
+      <div class="tab-mini">状态</div>
+    </div>
+    <p class="note">参考图同款结构,选中态"凸出"咬合内容区。</p>
+
+    <h3>B · 简化高亮条</h3>
+    <div class="tab-v-list simple">
+      <div class="tab-mini active">属性</div>
+      <div class="tab-mini">移动</div>
+      <div class="tab-mini">状态</div>
+    </div>
+    <p class="note">更现代、更"IDE 风",适合纯调试场景。</p>
+
+    <h2 style="margin-top: 24px;">色板</h2>
+    <div class="color-grid">
+      <div class="color-chip" style="background: var(--bg-page);">page</div>
+      <div class="color-chip" style="background: var(--bg-panel);">panel</div>
+      <div class="color-chip" style="background: var(--bg-card);">card</div>
+      <div class="color-chip" style="background: var(--bg-card-hover);">hover</div>
+      <div class="color-chip" style="background: var(--tab-bg-deep);">tab-deep</div>
+      <div class="color-chip" style="background: var(--tab-bg-rise);">tab-rise</div>
+      <div class="color-chip" style="background: var(--accent-info); color:#000;">info</div>
+      <div class="color-chip" style="background: var(--accent-pos); color:#000;">pos</div>
+      <div class="color-chip" style="background: var(--accent-neg); color:#000;">neg</div>
+      <div class="color-chip" style="background: var(--accent-warn); color:#000;">warn</div>
+    </div>
+
+    <h2 style="margin-top: 24px;">关于"白字刺眼"</h2>
+    <p class="note">
+      主文字用 <code style="color:var(--txt-strong)">#e6ecf5</code>(对比度 ~13:1),<br>
+      按钮文字用 <code style="color:var(--txt-normal)">#bcc6da</code>(~9:1),<br>
+      次要文字用 <code style="color:var(--txt-mute)">#8b95ad</code>(~5.5:1)。<br>
+      避开 <code>#ffffff</code>,长时间看不疲劳。
+    </p>
+
+  </div>
+
+</div>
+
+</body>
+</html>

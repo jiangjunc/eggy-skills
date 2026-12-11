@@ -2,6 +2,8 @@
 
 一个以飞行物（Fly）自动对战为核心的综合性战斗玩法：玩家在装备区域配置战机和武器，进入 PVE 区域后系统自动创建战机单位进行自动炮火对战。战斗系统包含武器 CD、伤害、持续燃烧（DOT）、护盾、核心特效（冷却加速/伤害增强/全弹发射/引燃/盾反）等机制，子弹支持贝塞尔曲线、追踪、正弦运动等轨迹。涵盖了资产加载（CreateAsset）、WeldConstraint 焊接、TweenService 补间、Heartbeat 逐帧轨迹、相机锁定、装备随机抽奖等核心用法。
 
+> **本地模块说明**：`REUtil`、`Util`、`FXUtil`、`TeleportUtil`、`GameCfg`、`CurveUtil`、`MgrPlayerData`、`MgrFightArea`、`MgrGameUI`、`GameUI` 等均为该模板工程的本地模块；`REUtil:GetRE`、`Util:WaitForChild`、`MgrGameUI:SetControlUI`、`GameCfg:GetWPNDef`、`CurveUtil:GetNearPos` 等属于项目内封装，不是官方 API。
+
 ## 项目结构
 
 ```

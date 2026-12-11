@@ -1,4 +1,4 @@
-## SE 编辑时API
+## 编辑器的编辑时 API
 
 > 💡 **速查版**：[editor-api-se-cheatsheet.md](./editor-api-se-cheatsheet.md)
 

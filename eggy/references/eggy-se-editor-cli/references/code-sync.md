@@ -1,7 +1,7 @@
 # Lua 代码同步（code 命令组）
 
-> **适用前提**：本地磁盘编辑的 Lua 不会自动进入编辑器时（例如在终端 / CI / 纯 CLI 环境中改代码），试玩前必须 push 才生效。若当前工作区由编辑器插件自动同步（编辑即生效），本文流程不适用。
-> 何时必须 diff/push 的硬约定见根技能 `SKILL.md` 的《通用约定》；本文是机制细节参考。
+> **适用环境：仅 Codex（无 VSCode 插件）**。默认环境为 codemaker——插件自动同步 Lua，编辑即生效，本文流程全部不适用；仅确认当前为 Codex CLI 环境时才使用本文。
+> 硬约定（何时必须 diff/push、方向谁拍板）见规则文件 `eggy-se.mdc` 的《Lua 代码同步》一节，本文是机制细节参考。
 
 ## 生效模型
 
@@ -28,7 +28,7 @@
 | `$CLI code diff` | 只读对比 workspace ⇄ 地图侧，输出 changelist | `--show-diff`（附 unified diff） |
 | `$CLI code push` | 试玩前把本地改动推到编辑器生效并持久化；需地图打开 | `--dry-run`、`--show-diff`、`--delete`、`--yes` |
 | `$CLI code pull` | 地图侧 → 本地 | `--dry-run`、`--show-diff`、`--yes` |
-| `$CLI code validate` | 纯本地校验：Lua 结构、UTF-8、SE/FS 工程布局 | `--strict`（加查虚拟路径合法性） |
+| `$CLI code validate` | 纯本地校验：Lua 结构、UTF-8、状态同步编辑器与帧同步编辑器的工程布局 | `--strict`（加查虚拟路径合法性） |
 
 ## changelist 语义与判脏口径
 
@@ -45,7 +45,7 @@
 
 **双向混合态**（`only-local`/`differs` 与 `only-on-map` 同时非空）：push/pull 都是全量计划执行，选一边会覆盖另一边。必须展示三类清单交用户，通常逐向处理：先 `code pull` 拿地图侧新文件，再 `code push` 本地改动。
 
-**SE 特有**：`server/_trigger/` 下的地图侧文件被硬排除出 push 删除计划（`--delete` 也不删），属正常保护行为。
+**状态同步编辑器特有（帧同步编辑器没有）**：`server/_trigger/` 下的地图侧文件被硬排除出 push 删除计划（`--delete` 也不删），属正常保护行为。
 
 ## 会话首开对齐（决策表）
 

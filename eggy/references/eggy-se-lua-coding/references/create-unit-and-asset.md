@@ -1,8 +1,6 @@
 # 创建 Unit 与加载资产
 
-Unit 类型、属性和资源 URI 必须先确认：用当前环境的知识库检索工具查询 `eggy_se_game_api` / `eggy_se_official_presets`，没有检索工具时用 `$CLI docs search "<关键词>" --docset game-api` / `--docset asset`。不要根据旧示例补造接口或资源 ID。
-
-选用官方资源（单位 / 模型 / 特效 / 图片 / 时装）时，先按编号到技能包内 `official-assets/` 的对应 CSV 取预览图并打开确认外观，再落到代码里的 ID；预览为空时说明官方无图，不要凭名称猜。清单与流程见 [官方资产目录 official-assets](../../_shared/asset-catalog.md)。
+Unit 类型、属性和资源 URI 必须先通过 `retrieve_knowledge` 查询 `eggy_se_game_api` / `eggy_se_official_presets`，不要根据旧示例补造接口或资源 ID。
 
 ## 1. 先按目标选接口
 

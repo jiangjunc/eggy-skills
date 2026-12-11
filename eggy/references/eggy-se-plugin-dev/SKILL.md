@@ -9,17 +9,10 @@ description: |
   - 执行 Lua 脚本（runLuaScript）
   - 实现插件页面导航和多页面管理
   - 用户提到"UGC"、"插件"、"plugin"、"H5 插件"、"WebChannel"等关键词时
-  - 帧同步（fs）或状态同步（SE）编辑时 API 查询
+  - 帧同步编辑器或蛋仔状态同步（SE）编辑器的编辑时 API 查询
 ---
 
 # UGC 插件（H5）开发指南
-
-## 目录
-
-- [核心规范](#核心规范) · [核心原则](#核心原则) · [开发工作流](#开发工作流)
-- [代码模板库](#代码模板库) · [常用 API 速查](#常用-api-速查) · [参考文档](#参考文档)
-
-按需跳读；写代码时优先复制模板库里的封装，不要自创调用方式。
 
 ## 核心规范
 [规范文档](references/rules.md)
@@ -30,7 +23,7 @@ description: |
 
 - 当前官方公开 Editor Lua API 以 `editor:GetService("World"|"Selection"|"Publish"|...)` 为入口。能用公开服务完成的操作优先用公开服务。
 - `window.backend.runEditorAPI(name, args, callback)` 是 UGC 插件宿主暴露的兼容桥，方法名来自当前编辑器模式下的 `EditorAPI` 对象，不等同于官网的服务方法清单。
-- FS 与 SE 的 `EditorAPI` 方法集合不同。`create_obstacle`、`get_all_unit_ids`、`query_unit_ids` 属于本仓库 FS 快照，在当前 SE 实例中为 `nil`，不得作为跨模式示例。
+- 帧同步编辑器与状态同步编辑器的 `EditorAPI` 方法集合不同。`create_obstacle`、`get_all_unit_ids`、`query_unit_ids` 属于本仓库的帧同步编辑器 API 快照，在当前状态同步编辑器实例中为 `nil`，不得作为跨模式示例。
 - 直接运行 Lua 时全局入口是 `EditorAPI`；不要生成并不存在的 `StateSyncEditorApi` / `FrameSyncEditorApi` 全局变量。
 - 调用前先选对模式，并对关键方法做目标版本能力验证；失败必须进入回退或明确报错。
 
@@ -266,9 +259,9 @@ const data = await response.json();
 
 ### 步骤 9：模型 / 特效预览窗口
 
-当插件需要在 Canvas 中实时预览游戏引擎渲染的模型或特效时，本技能的 `lib/model_preview/` 下预置了一套**参考库资产**：`orbit-camera.js`（黑盒库，封装帧流接收与轨道相机节流）+ `index.html`（可裁剪的完整参考页）。推荐直接引用 js 库、按需裁剪 html；需要"静态一帧"或"自写 3D 管线"等非常规场景时才绕过本库。
+当插件需要在 Canvas 中实时预览游戏引擎渲染的模型或特效时，可使用本技能的**参考库资产**：[orbit-camera.js](lib/model_preview/orbit-camera.js)（封装帧流接收与轨道相机节流）和 [index.html](lib/model_preview/index.html)（可裁剪的完整参考页）。推荐直接引用 js 库、按需裁剪 html；需要"静态一帧"或"自写 3D 管线"等非常规场景时才绕过本库。
 
-**最小起步代码**（fs 与 se 都支持的接口；完整版见 [预览系统参考 §8](references/preview-system.md#8-最小起步代码)）：
+**最小起步代码**（帧同步编辑器与状态同步编辑器都支持的接口；完整版见 [预览系统参考 §8](references/preview-system.md#8-最小起步代码)）：
 
 ```html
 <!-- my_plugin/index.html -->
@@ -307,7 +300,7 @@ const data = await response.json();
 **复杂场景请查 [`references/preview-system.md`](references/preview-system.md)**，包括但不限于：
 
 - 📡 **多预览区共存**：同一插件需要多个 Canvas 同时预览不同模型（用不同 `sub_id` 区分）
-- 🎬 **动画播放控制**：需要播放 / 暂停 / 跳帧动画（SE 独有的动画 6 件套）
+- 🎬 **动画播放控制**：需要播放 / 暂停 / 跳帧动画（状态同步编辑器独有；帧同步编辑器不支持；动画 6 件套）
 - 🖱️ **自定义鼠标键位**：当前"左键平移 / 右键旋转"不符合需求，想切换成"左键旋转 / 右键平移"
 - 🛠️ **自写 js 不用 OrbitCamera**：场景特殊（如仅要静态截图、自定义渲染逻辑），直接用 `runEditorAPI` + `backendSignal` 搭建
 
@@ -653,5 +646,5 @@ const classifyError = (err) => {
 | [示例插件解析](references/sample-plugin.md) | 示例插件代码模式提取 |
 | [config.json 规范](references/config-schema.md) | 配置文件字段规范、校验规则、加载流程 |
 | [预览系统参考](references/preview-system.md) | 模型/特效预览系统的集成指南与生命周期（含 OrbitCamera 库与三种集成模式） |
-| [编辑时 API（状态同步 se）](references/editor-api-se.md) | 插件兼容桥的状态同步版本接口清单；直接 Lua 入口仍为 `EditorAPI` |
+| [编辑时 API](references/editor-api-se.md) | 编辑器的插件兼容桥接口清单；直接 Lua 入口仍为 `EditorAPI` |
 | [返回值序列化 TODO](references/result-serialize-todo.md) | 返回值序列化未覆盖类型与文档同步跟踪 |

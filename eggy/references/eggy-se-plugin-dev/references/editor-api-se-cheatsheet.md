@@ -1,4 +1,4 @@
-# SE 编辑时 API 速查清单
+# 编辑器的编辑时 API 速查清单
 
 > **定位**：本文档是 [`editor-api-se.md`](./editor-api-se.md) 的人类易读浓缩版，用于"知道有这个 API"的快速纵览。
 > **完整签名/参数中文释义/返回值描述**：请回查原文档，每个 API 的详细段落标题与本表的 `API 名` 字段一一对应。
@@ -315,7 +315,7 @@
 4. **类型记号**：
    - `Float×4` 表示连续 4 个 `Float`，`Int×4` 同理；
    - 句柄类型（`ENode/EButton/ELabel/EImage/EInputField/EProgressbar/ECanvas`）由对应 `create_*` API 返回；
-   - `SEAny` / `SELuaTable` / `ETypeMeta` 是 SE 运行时的复杂类型，调用前请确保来源正确。
+   - `SEAny` / `SELuaTable` / `ETypeMeta` 是状态同步运行时的复杂类型，调用前请确保来源正确。
 5. **空"返回"列**：表示原文档未声明返回值（多为 cmd 命令或异步操作）。
 
 > **本清单总条目数**：14 + 11 + 11 + 14 + 14 + 7 + 43 + 13 + 31 + 19 + 8 = **185**，与原文档逐一对应。

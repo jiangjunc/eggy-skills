@@ -17,7 +17,7 @@
 - 🎥 鼠标轨道相机：左键平移目标点、右键绕目标旋转、滚轮推拉距离
 - 📡 后端主动推流：通过 `backendSignal` 单向异步信号，不是请求响应模式
 - 🪟 多预览区共存：同一插件可以用不同 `sub_id` 开多个 Canvas，互不串扰
-- 🎬 动画控制（仅 SE 模块）：播放 / 暂停 / 恢复 / 停止 / seek / 查询状态
+- 🎬 动画控制（状态同步编辑器支持，帧同步编辑器不支持）：播放 / 暂停 / 恢复 / 停止 / seek / 查询状态
 
 后端推帧到前端 Canvas 的整体架构：
 
@@ -141,50 +141,50 @@ backend.backendSignal.disconnect(onSignal);
 
 ## 4. EditorAPI 预览 API 链路
 
-预览相关的 EditorAPI 分为**四组**：生命周期、资源加载、相机控制、动画控制（仅 SE）。每条 API 的完整签名回查对应原始文档。
+预览相关的 `EditorAPI` 分为**四组**：生命周期、资源加载、相机控制由帧同步编辑器和状态同步编辑器共同支持，动画控制仅由状态同步编辑器支持。每条 API 的完整签名回查对应原始文档。
 
-### 4.1 场景生命周期（fs + se 通用）
+### 4.1 场景生命周期（两类编辑器通用）
 
-| API | 作用 | se 锚点 |
+| API | 作用 | 编辑器接口 |
 |---|---|---|
-| `init_preview_scene(plugin_id, sub_id)` | 创建预览场景，返回 `controller_id` | [se](./editor-api-se.md#statesynceditorapiinit_preview_scene) |
-| `clear_preview(controller_id)` | 清除当前预览内容（场景保留） | [se](./editor-api-se.md#statesynceditorapiclear_preview) |
-| `destroy_preview_scene(controller_id)` | 销毁预览场景 | [se](./editor-api-se.md#statesynceditorapidestroy_preview_scene) |
-| `start_preview_stream(controller_id, w, h)` | 启动按帧推送 | [se](./editor-api-se.md#statesynceditorapistart_preview_stream) |
-| `stop_preview_stream(controller_id)` | 停止推送 | [se](./editor-api-se.md#statesynceditorapistop_preview_stream) |
+| `init_preview_scene(plugin_id, sub_id)` | 创建预览场景，返回 `controller_id` | [参考](./editor-api-se.md#statesynceditorapiinit_preview_scene) |
+| `clear_preview(controller_id)` | 清除当前预览内容（场景保留） | [参考](./editor-api-se.md#statesynceditorapiclear_preview) |
+| `destroy_preview_scene(controller_id)` | 销毁预览场景 | [参考](./editor-api-se.md#statesynceditorapidestroy_preview_scene) |
+| `start_preview_stream(controller_id, w, h)` | 启动按帧推送 | [参考](./editor-api-se.md#statesynceditorapistart_preview_stream) |
+| `stop_preview_stream(controller_id)` | 停止推送 | [参考](./editor-api-se.md#statesynceditorapistop_preview_stream) |
 
 ### 4.2 资源加载
 
-| API | 作用 | se |
+| API | 作用 | 编辑器接口 |
 |---|---|---|
-| `preview_model(controller_id, model_path, x, y, z)` | 加载模型 | [se](./editor-api-se.md#statesynceditorapipreview_model) ✅ |
-| `preview_sfx(controller_id, sfx_path, x, y, z)` | 加载特效 | [se](./editor-api-se.md#statesynceditorapipreview_sfx) ✅ |
-| `preview_prefab(controller_id, prefab_id, x, y, z)` | 加载预设（按 ID） | [se](./editor-api-se.md#statesynceditorapipreview_prefab) ✅ |
+| `preview_model(controller_id, model_path, x, y, z)` | 加载模型 | [参考](./editor-api-se.md#statesynceditorapipreview_model) ✅ |
+| `preview_sfx(controller_id, sfx_path, x, y, z)` | 加载特效 | [参考](./editor-api-se.md#statesynceditorapipreview_sfx) ✅ |
+| `preview_prefab(controller_id, prefab_id, x, y, z)` | 加载预设（按 ID） | [参考](./editor-api-se.md#statesynceditorapipreview_prefab) ✅ |
 
 ### 4.3 相机控制
 
-| API | 作用 | se |
+| API | 作用 | 编辑器接口 |
 |---|---|---|
-| `set_camera_orbit(controller_id, azimuth, elevation, distance, tx, ty, tz)` | 设置轨道相机（方位/仰角/距离/目标） | [se](./editor-api-se.md#statesynceditorapiset_camera_orbit) ✅ |
-| `set_camera_distance(controller_id, distance)` | 单独调距离 | — 见 SE 清单 |
-| `set_model_position(controller_id, x, y, z)` | 设置已加载模型位置 | — 见 SE 清单 |
-| `set_model_rotation(controller_id, yaw, pitch, roll)` | 设置已加载模型旋转 | — 见 SE 清单 |
+| `set_camera_orbit(controller_id, azimuth, elevation, distance, tx, ty, tz)` | 设置轨道相机（方位/仰角/距离/目标） | [参考](./editor-api-se.md#statesynceditorapiset_camera_orbit) ✅ |
+| `set_camera_distance(controller_id, distance)` | 单独调距离 | — 见接口清单 |
+| `set_model_position(controller_id, x, y, z)` | 设置已加载模型位置 | — 见接口清单 |
+| `set_model_rotation(controller_id, yaw, pitch, roll)` | 设置已加载模型旋转 | — 见接口清单 |
 
 > `OrbitCamera` 黑盒库内部自动调用 `set_camera_orbit`（50ms 节流），使用本库时**不要**同时手动调这条 API 避免抖动。
 
-### 4.4 动画控制（**仅 SE**，fs 不支持）
+### 4.4 动画控制（状态同步编辑器支持，帧同步编辑器不支持）
 
-| API | 作用 | se 锚点 |
+| API | 作用 | 编辑器接口 |
 |---|---|---|
-| `get_model_animations(controller_id, keyword)` | 列出模型可用动画名 | [se](./editor-api-se.md#statesynceditorapiget_model_animations) |
-| `preview_play_animation(controller_id, anim_name)` | 播放动画 | [se](./editor-api-se.md#statesynceditorapipreview_play_animation) |
-| `preview_pause_animation(controller_id)` | 暂停 | [se](./editor-api-se.md#statesynceditorapipreview_pause_animation) |
-| `preview_resume_animation(controller_id)` | 恢复 | [se](./editor-api-se.md#statesynceditorapipreview_resume_animation) |
-| `preview_stop_animation(controller_id)` | 停止 | [se](./editor-api-se.md#statesynceditorapipreview_stop_animation) |
-| `preview_seek_animation(controller_id, time_seconds)` | 跳转到秒 | [se](./editor-api-se.md#statesynceditorapipreview_seek_animation) |
-| `get_animation_state(controller_id)` | 查询当前状态 `Dict` | [se](./editor-api-se.md#statesynceditorapiget_animation_state) |
+| `get_model_animations(controller_id, keyword)` | 列出模型可用动画名 | [参考](./editor-api-se.md#statesynceditorapiget_model_animations) |
+| `preview_play_animation(controller_id, anim_name)` | 播放动画 | [参考](./editor-api-se.md#statesynceditorapipreview_play_animation) |
+| `preview_pause_animation(controller_id)` | 暂停 | [参考](./editor-api-se.md#statesynceditorapipreview_pause_animation) |
+| `preview_resume_animation(controller_id)` | 恢复 | [参考](./editor-api-se.md#statesynceditorapipreview_resume_animation) |
+| `preview_stop_animation(controller_id)` | 停止 | [参考](./editor-api-se.md#statesynceditorapipreview_stop_animation) |
+| `preview_seek_animation(controller_id, time_seconds)` | 跳转到秒 | [参考](./editor-api-se.md#statesynceditorapipreview_seek_animation) |
+| `get_animation_state(controller_id)` | 查询当前状态 `Dict` | [参考](./editor-api-se.md#statesynceditorapiget_animation_state) |
 
-> **fs / se 差异速查**：`preview_*_animation` 6 件套、`get_animation_state`、`get_model_animations` 共 **8 条接口** 仅 SE 有；其余生命周期 / 资源加载（含 `preview_prefab`）/ 相机控制 API 两边都有。
+> **编辑器能力差异**：`preview_*_animation` 6 件套、`get_animation_state`、`get_model_animations` 共 **8 条接口**，仅状态同步编辑器支持；其余生命周期 / 资源加载（含 `preview_prefab`）/ 相机控制 API，帧同步编辑器和状态同步编辑器都支持。
 
 ---
 
@@ -374,7 +374,7 @@ my_plugin/
 
 ## 8. 最小起步代码
 
-一份**理论可跑**的最短预览页面（~55 行），用 fs / se **都有**的 API，展示从 `backendReady` 到显示第一帧的完整路径。
+一份**理论可跑**的最短预览页面（~55 行），使用帧同步编辑器和状态同步编辑器都支持的 API，展示从 `backendReady` 到显示第一帧的完整路径。
 
 ```html
 <!DOCTYPE html>
@@ -441,10 +441,10 @@ my_plugin/
 **示例引用的接口一致性**：
 
 - PluginInterface：`backendReady` 事件、`backend.getPluginId()`、`backend.runEditorAPI(...)`、`backend.backendSignal`（隐含，通过 `OrbitCamera` 订阅）
-- EditorAPI：`init_preview_scene` / `preview_model` / `start_preview_stream` / `stop_preview_stream` / `clear_preview` / `set_camera_orbit`（由 `OrbitCamera` 内部在鼠标交互时调用）—— 全部 fs 与 se 都支持
+- 帧同步编辑器和状态同步编辑器均支持的 `EditorAPI`：`init_preview_scene` / `preview_model` / `start_preview_stream` / `stop_preview_stream` / `clear_preview` / `set_camera_orbit`（由 `OrbitCamera` 内部在鼠标交互时调用）
 - `OrbitCamera` 公开方法：`init` / `initScene` / `getControllerId` / `startStream` / `stopStream` / `reset` / `destroy`
 
-> 若要演示 SE 独有接口（动画控制 6 件套等），请放在**本文档第 4 节**或新增"进阶示例"段落，**不要**污染本最小起步代码。
+> 若要演示状态同步编辑器独有的接口（帧同步编辑器不支持；动画控制 6 件套等），请放在**本文档第 4 节**或新增"进阶示例"段落，**不要**污染本最小起步代码。
 
 ---
 

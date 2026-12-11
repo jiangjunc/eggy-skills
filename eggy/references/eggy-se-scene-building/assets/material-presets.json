@@ -1,0 +1,71 @@
+{
+  "description": "原生场景的语义色板、透明度/投影代表值和灯光参数起始快照。未显式指定皮肤时使用组件默认皮肤。颜色使用时转换为 0xRRGGBB 整数。",
+  "defaults": {
+    "alpha": 1,
+    "shadow": true
+  },
+  "palette": {
+    "stone": "0xeadbb4",
+    "light": "0xffebc4",
+    "shade": "0xb8b8c6",
+    "grout": "0xc2bdab",
+    "metal": "0x657f88",
+    "teal": "0x578a87",
+    "brass": "0xc5ad6c",
+    "wood": "0xc3945b",
+    "woodLight": "0xddb97b",
+    "tile": "0xc98162",
+    "tileLight": "0xdfa07d",
+    "grass": "0x8f9d60",
+    "dark": "0x496355",
+    "olive": "0x7c8b52",
+    "moss": "0xa5ac70",
+    "white": "0xf4efdb",
+    "lilac": "0xb8a8cb",
+    "pink": "0xdbb8bf",
+    "water": "0x6fabb8",
+    "waterLight": "0xa1c9cc",
+    "soil": "0x7c7456",
+    "glass": "0xb7d2ce",
+    "ink": "0x41565c"
+  },
+  "representativeOverrides": {
+    "GlassRoof": {
+      "alpha": 0.3,
+      "shadow": false
+    },
+    "GlassRearWall": {
+      "alpha": 0.22,
+      "shadow": false
+    },
+    "GlassUpper": {
+      "alpha": 0.18,
+      "shadow": false
+    },
+    "GlassFrame": {
+      "alpha": 0.15,
+      "shadow": false
+    },
+    "GlassReflectionStrip": {
+      "alpha": 0.45,
+      "shadow": false
+    },
+    "WaterGlint": {
+      "alpha": 0.55,
+      "shadow": false
+    },
+    "Water": {
+      "alpha": 1,
+      "shadow": false
+    }
+  },
+  "lighting": {
+    "service": "Lighting",
+    "AmbientColor": "0xaaa9c4",
+    "AmbientIntensity": 0.82,
+    "Color": "0xffebc9",
+    "Intensity": 2.0,
+    "Orientation": [48, -35, 0],
+    "ShadowFade": 0.2
+  }
+}

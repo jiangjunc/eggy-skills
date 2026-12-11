@@ -205,7 +205,7 @@ description: 编写 Lua 代码使用单位（ Unit ）体系
 | `IndividualGravityValue` | `Vector3` | `Vector3.New(0, -9.8, 0)` | 自定义重力值，当 UseIndividualGravity 为 true 时生效。 |
 | `Liftable` | `Bool` | `false` | 是否允许该物体被玩家抓举。 |  |
 | `LinearDamping` | `Float` | `0` | 线速度阻尼系数，用于控制物体平移运动的衰减速度。 |  |
-| `LinearVelocity` | `Vector3` | `Vector3.New(0, 0, 0)` | 物体的当前线速度，以 `Vector3` 表示，单位为米/秒。 |  |
+| `LinearVelocity` | `Vector3` | `Vector3.New(0, 0, 0)` | 物体的当前线速度，以 `Vector3` 表示，单位为编辑器单位/秒。 |  |
 | `Mass` | `Float` | `10` | 物体的质量，单位为千克。 |  |
 | `Massless` | `Bool` | `false` | 是否将物体设置为无质量。 |  |
 | `PhysicsActive` | `Bool` | `true` | 是否启用物理模拟。 |  |

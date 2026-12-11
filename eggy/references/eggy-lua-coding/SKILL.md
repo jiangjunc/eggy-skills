@@ -176,5 +176,3 @@ $CLI exec --platform lockstep "local x = 'hello'; print('MCP|' .. x)"
 | 功能 | 文档 |
 |-----|------|
 | UI界面（EUI） | `references/features/eggy-eui-lua-dev/SKILL.md` |
-
-> 改造已有界面前，先用技能包 `bin/eui.exe export` 取结构快照，见 [EUI 离线导出](../_shared/eui-export.md)。

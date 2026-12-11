@@ -116,7 +116,7 @@ local closeBtn = GameAPI.create_eui_button_at_position(
 | API | 错误地 require 全局对象（GameAPI/LuaAPI/EVENT/math） | 删除 require，直接使用 |
 | 类型 | Fixed 参数未使用 `math.tofixed()` | 包裹 `tf()` / `math.tofixed()` |
 | 类型 | Integer 参数误用了 `tofixed`（预设ID、不透明度等） | 去掉 `tofixed`，直接传整数 |
-| 资源 | 预设ID未从文档确认（如 0、99999） | 查阅 `../../../../eggy-lua-coding/references/features/eggy-eui-lua-dev/references/presets/` 替换为真实ID |
+| 资源 | 预设ID未从文档确认（如 0、99999） | 查阅 `.codemaker/skills/eggy-lua-coding/references/features/eggy-eui-lua-dev/references/presets/` 替换为真实ID |
 
 > 测试代码自身也执行同样的基础检查。
 

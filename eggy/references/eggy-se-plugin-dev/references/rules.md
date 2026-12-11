@@ -3,9 +3,9 @@
 ## 🚨 API 模式边界
 
 - 官网公开 Editor Lua API 以 `editor:GetService(...)` 为入口，优先使用。
-- `backend.runEditorAPI` 是 FS/SE 模式相关的插件兼容桥；只能使用当前模式快照中存在、并经目标版本验证的方法。
+- `backend.runEditorAPI` 是插件兼容桥，帧同步编辑器与状态同步编辑器暴露的方法不同；只能使用当前模式快照中存在、并经目标版本验证的方法。
 - 直接 Lua 的兼容桥入口是 `EditorAPI`，不是 `StateSyncEditorApi` 或 `FrameSyncEditorApi`。
-- `create_obstacle`、`get_all_unit_ids`、`query_unit_ids` 是 FS-only 快照方法，不得放进 SE 或跨模式模板。
+- `create_obstacle`、`get_all_unit_ids`、`query_unit_ids` 只在帧同步编辑器快照中存在，不得放进状态同步编辑器或跨模式模板。
 
 ---
 

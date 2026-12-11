@@ -40,10 +40,10 @@ end
 
 > `list_units_by_template` 返回的是 Lua table，可直接 `ipairs`；`get_unit_json` 等返回 JSON 字符串，用 `print` 输出给 Agent 阅读。
 
-## FS 与 SE 差异
+## 帧同步编辑器与状态同步编辑器的差异
 
-- FS：键小写，如 `position/model_angle/scale/FrictionCoefficient`；自定义 KV 落在 `components.kv`。
-- SE：键按 meta 命名，如 `Position/Rotation/Scale/ModelAlpha/BodyType`；自定义 KV 落在 `Attributes`。
+- 帧同步编辑器：键小写，如 `position/model_angle/scale/FrictionCoefficient`；自定义 KV 落在 `components.kv`。
+- 状态同步编辑器：键按 meta 命名，如 `Position/Rotation/Scale/ModelAlpha/BodyType`；自定义 KV 落在 `Attributes`。
 - 新 KV key 的 `type` 常用：`Int / Float / Bool / Str / Vector3`。
 
 ## 防呆红线
@@ -59,7 +59,7 @@ end
 - 编辑器 MCP 沙盒：**没有 `tonumber`**，字符串也不隐式转数字；`EditorAPI.get_all_unit_ids()` 等 C++ 返回的表**不可 `pairs/ipairs` 迭代**（枚举单位请用 `list_units_by_template`）。
 - 单位 ID（UnitID）**每次加载 / 试玩重启都会变**，脚本里不要写死。
 
-## SE 运行时断言（自动化自测/评测用）
+## 状态同步运行时断言（自动化自测/评测用）
 
 试玩期用 `exec --platform server` 在运行时读值断言；单位定位必须按资产过滤（uid 会变）：
 
@@ -83,7 +83,7 @@ end
 
 `editor-unit attrs get` 的返回**直接进你的上下文**，读全量很贵。默认已按省 token 口径裁剪，另有三个开关按需使用：
 
-| 用法 | 返回大小（以 SE 一个 85 键组件为例） | 什么时候用 |
+| 用法 | 返回大小（以编辑器中的一个 85 键组件为例） | 什么时候用 |
 |---|---|---|
 | `attrs get <uid> --json`（默认） | ~8 KB | 先看"有哪些键、中文名、哪些只读"；可写键只给中文名，`readonly_keys` 给只读键名单 |
 | `attrs get <uid> --keys k1,k2 --json` | ~1 KB | **改哪个键就只读哪个键**：最适合"读当前值 → 改 → 回读"闭环 |

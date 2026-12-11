@@ -190,7 +190,7 @@ GameAPI.create_eui_image_at_position(16347, canvas, centerX, centerY, tf(740), t
 | 30003 | 进度条(HP) | 506x40 |
 | 20002 | 环形进度条 | 128x128 |
 
-> **完整预设列表**：参阅 `presets/` 目录下的分类文档
+> **完整预设列表**：参阅 `.codemaker/skills/eggy-lua-coding/references/features/eggy-eui-lua-dev/references/presets/` 目录下的分类文档
 
 ---
 
@@ -385,12 +385,12 @@ GameAPI.create_eui_image_at_position(16347, canvas, tf(960), tf(540), ...)
 
 | 需求 | 文档路径 |
 |-----|---------|
-| 图片预设总览 | `presets/image-presets.md` |
-| 图片预设详细分类 | `presets/eui_img_presets/` |
-| 按钮预设 | `presets/button-presets.md` |
-| 进度条预设 | `presets/progress-presets.md` |
-| API速查表 | `api-cheatsheet.md` |
-| 易错点与纠正总结 | `eggyui-pitfalls-summary.md` |
+| 图片预设总览 | `.codemaker/skills/eggy-lua-coding/references/features/eggy-eui-lua-dev/references/presets/image-presets.md` |
+| 图片预设详细分类 | `.codemaker/skills/eggy-lua-coding/references/features/eggy-eui-lua-dev/references/presets/eui_img_presets/` |
+| 按钮预设 | `.codemaker/skills/eggy-lua-coding/references/features/eggy-eui-lua-dev/references/presets/button-presets.md` |
+| 进度条预设 | `.codemaker/skills/eggy-lua-coding/references/features/eggy-eui-lua-dev/references/presets/progress-presets.md` |
+| API速查表 | `.codemaker/skills/eggy-lua-coding/references/features/eggy-eui-lua-dev/references/api-cheatsheet.md` |
+| 易错点与纠正总结 | `.codemaker/skills/eggy-lua-coding/references/features/eggy-eui-lua-dev/references/eggyui-pitfalls-summary.md` |
 
 **图片预设分类索引：**
 

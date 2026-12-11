@@ -17,9 +17,32 @@ description: |
 
 ## CLI 配置
 
-CLI 位于用户目录 `~/.eggitor/cli/`（Windows `editor-cli.exe`、macOS `editor-cli`）。定位脚本见 [公共工具与环境](../_shared/tooling.md)，本文不再重复；后续命令中的 `$CLI` 均指该可执行文件。
+editor-cli 由编辑器预检脚本统一下载到用户目录 `~/.eggitor/cli/` 下。根据当前 shell 定位 `$CLI` 变量：
 
-> 若仍找不到 editor-cli，请要求用户提供其绝对路径并赋值给 `$CLI`。
+**cmd（Windows）：**
+
+```cmd
+REM 先用 %USERPROFILE% 直接拼接；取不到或文件不存在时用 PowerShell .NET API 兜底
+set "CLI=%USERPROFILE%\.eggitor\cli\editor-cli.exe"
+if not exist "%CLI%" (
+    for /f "delims=" %%i in ('powershell -NoProfile -Command "[Environment]::GetFolderPath('UserProfile')"') do set "homeDir=%%i"
+    if defined homeDir set "CLI=%homeDir%\.eggitor\cli\editor-cli.exe"
+)
+if not exist "%CLI%" (
+    echo 未找到 editor-cli.exe（预期路径：%CLI%）。请确认 CLI 已下载到该位置，或在此提供绝对路径。
+)
+```
+
+**bash / zsh（macOS）：**
+
+```bash
+home_dir="${HOME:-$(eval echo ~)}"
+CLI="$home_dir/.eggitor/cli/editor-cli"
+```
+
+> 若上述方式仍找不到 editor-cli，请要求用户提供其绝对路径并赋值给 `$CLI`。
+
+得到 `$CLI` 变量后，即可用于下方各步骤。命令示例统一用 `$CLI <command> ...` 形式。
 
 ## 执行步骤
 

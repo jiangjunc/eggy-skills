@@ -40,8 +40,6 @@ description: |
 | TouchEnabled | ❌ | 无读取接口 |
 | 模拟点击 | ⚠️ | 框架已提供 `TF.click*` / `TF.swipe*` 接口，但当前仅警告 `TODO: 帧同步模拟触摸API待确认` |
 
-> **结构核对可走离线快照**：运行时读不到属性（可见性 / 位置 / 尺寸 / 透明度）时，用技能包 `bin/eui.exe export` 导出 `UITree.md` / `UIData.json`，按节点 id、名称与父子层级做静态校验，再配合截图确认视觉。快照来自已保存的存档，改过 UI 之后必须重新导出（见 [EUI 离线导出](../../../../_shared/eui-export.md)）。
-
 ---
 
 ## 工作流程

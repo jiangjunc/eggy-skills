@@ -2,6 +2,8 @@
 
 一个完整的 1V1 PVP 对战玩法：玩家进入匹配区域触发匹配倒计时，匹配成功后传送至战场进行对战。战斗支持跳跃砸击、翻滚碰撞、举投等攻击方式，含击退力效果，一方阵亡即结算胜负。涵盖了触发器匹配、多战场管理、Controller 事件（跳跃/翻滚/碰撞/死亡/举投）、物理力（ApplyForce）、SceneGui 头顶血条、DataStore 存档、成就系统等核心用法。
 
+> **本地模块说明**：`REUtil`、`Util`、`FXUtil`、`TeleportUtil`、`GameUI`、`MgrGameUI`、`MgrPlayerData`、`MgrMatch`、`MgrPVPGame`、`AchievementUtil` 等均为该模板工程的本地模块；`REUtil:GetRE`、`Util:MsgNotice`、`MgrPlayerData:GetDataInst`、`GameUI:CreateSceneNode`、`FXUtil:PlayFX` 等属于项目内封装，不是官方 API。
+
 ## 项目结构
 
 ```
@@ -645,7 +647,7 @@ local function CreateHPBar(unit)
     local sceneNode2 = sceneGui:CreateSceneNodeAttachUnit(
         unit,
         "ugc_head",              -- 绑定到头部骨骼
-        Vector3.New(0, 1.5, 0),  -- 向上偏移1.5m
+        Vector3.New(0, 1.5, 0),  -- 向上偏移 1.5 单位
         true                     -- 跟随单位显隐
     )
 

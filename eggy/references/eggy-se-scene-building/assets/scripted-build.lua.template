@@ -1,0 +1,403 @@
+-- 脚本化场景构建。把 __CONFIG__ 替换为 Lua 表字面量。
+-- 模板只接受“基础几何数据 + 摆放记录”，不接受手写 position / scale。
+-- 整个构建在一次编辑态 Lua 调用内执行；一份脚本只处理一个批次。
+-- c.bases 保存当前批次使用的基础几何数据，c.parts 保存摆放记录。
+-- 每条摆放记录必须用 feature 选择基础几何数据中的点偏移特性，用 target 指定该特性的世界落点。
+-- features 可以保存多种组件特性；摆放记录的 feature 只能选择 {x, y, z} 的三维点偏移特性。
+-- 所有批次通过单批验收后，再做整体组装。
+
+local c = __CONFIG__
+assert(type(c) == "table", "配置必须是表")
+assert(type(c.parts) == "table" and #c.parts > 0, "至少需要一个构建记录")
+assert(type(c.bases) == "table", "缺少 c.bases 基础几何数据")
+
+local world = editor:GetService("World")
+local task = editor:GetService("Task")
+local prefabs = editor:GetService("PrefabService")
+local debugService = editor:GetService("DebugService")
+local selection = editor:GetService("Selection")
+
+local parentContainer = world
+if c.parentRoot then
+    parentContainer = assert(world:FindFirstChild(c.parentRoot), "父容器不存在")
+end
+
+local function locateRoot()
+    return parentContainer:FindFirstChild(c.root)
+end
+
+assert(not locateRoot(), "场景根已存在；重放前先检查上一任务")
+
+local function vec(values)
+    return Vector3.New(values[1], values[2], values[3])
+end
+
+local function quat(values)
+    return Quaternion.New(values[1], values[2], values[3], values[4])
+end
+
+local function readXYZ(value)
+    return { value.x or value.X or value[1], value.y or value.Y or value[2], value.z or value.Z or value[3] }
+end
+
+local function rotateByQuaternion(v, q)
+    local qx, qy, qz, qw = q[1], q[2], q[3], q[4]
+    local tx = 2 * (qy * v[3] - qz * v[2])
+    local ty = 2 * (qz * v[1] - qx * v[3])
+    local tz = 2 * (qx * v[2] - qy * v[1])
+    return {
+        v[1] + qw * tx + (qy * tz - qz * ty),
+        v[2] + qw * ty + (qz * tx - qx * tz),
+        v[3] + qw * tz + (qx * ty - qy * tx),
+    }
+end
+
+local function normalizeQuaternion(q)
+    local length = math.sqrt(q[1] * q[1] + q[2] * q[2] + q[3] * q[3] + q[4] * q[4])
+    assert(length > 0.000001, "四元数长度无效")
+    return { q[1] / length, q[2] / length, q[3] / length, q[4] / length }
+end
+
+local function resolveParts()
+    local resolved = {}
+    local usedBases = {}
+    local pointOffsetSuffix = "PointOffset"
+
+    for index, spec in ipairs(c.parts) do
+        assert(type(spec) == "table", "第 " .. tostring(index) .. " 个构建记录不是表")
+        local label = spec.name or ("第 " .. tostring(index) .. " 个构建记录")
+        assert(type(spec.base) == "string" and spec.base ~= "", label .. " 缺少 base")
+
+        local base = c.bases[spec.base]
+        assert(type(base) == "table", "缺少基础几何数据：" .. spec.base)
+        assert(type(base.assetId) == "string", "基础几何数据缺少 assetId：" .. spec.base)
+        assert(type(base.meshId) == "string", "基础几何数据缺少 meshId：" .. spec.base)
+        assert(type(base.nativeSize) == "table" and #base.nativeSize == 3,
+            "基础几何数据缺少 nativeSize：" .. spec.base)
+        assert(type(base.features) == "table", "基础几何数据缺少 features：" .. spec.base)
+
+        assert(type(spec.name) == "string" and spec.name ~= "", label .. " 缺少 name")
+        assert(type(spec.feature) == "string" and spec.feature ~= "", label .. " 缺少 feature")
+        assert(spec.feature:sub(-#pointOffsetSuffix) == pointOffsetSuffix,
+            label .. " 的 feature 必须是点偏移特性，键名以 PointOffset 结尾：" .. spec.feature)
+        local featureOffset = base.features[spec.feature]
+        assert(type(featureOffset) == "table" and #featureOffset == 3,
+            "基础几何数据缺少三维点偏移特性 " .. spec.feature .. "：" .. spec.base)
+        assert(type(spec.target) == "table" and #spec.target == 3, label .. " 缺少 target")
+        assert(type(spec.size) == "table" and #spec.size == 3, label .. " 缺少 size")
+        assert(type(spec.color) == "number", label .. " 缺少 color")
+        local q = normalizeQuaternion(spec.q or { 0, 0, 0, 1 })
+        assert(type(q) == "table" and #q == 4, label .. " 的 q 必须是四元数")
+
+        local scale = {}
+        local localOffset = {}
+        for axis = 1, 3 do
+            assert(type(base.nativeSize[axis]) == "number" and base.nativeSize[axis] > 0,
+                "nativeSize 无效：" .. spec.base)
+            assert(type(spec.size[axis]) == "number" and spec.size[axis] > 0,
+                label .. " 的 size 必须为正数")
+            assert(type(featureOffset[axis]) == "number",
+                "三维点偏移特性必须是数值：" .. spec.base .. "." .. spec.feature)
+            scale[axis] = spec.size[axis] / base.nativeSize[axis]
+            localOffset[axis] = featureOffset[axis] * scale[axis]
+        end
+
+        local offset = rotateByQuaternion(localOffset, q)
+        resolved[index] = {
+            base = spec.base,
+            feature = spec.feature,
+            nativeSize = base.nativeSize,
+            preset = base.assetId,
+            mesh = base.meshId,
+            name = spec.name,
+            group = spec.group,
+            position = {
+                spec.target[1] - offset[1],
+                spec.target[2] - offset[2],
+                spec.target[3] - offset[3],
+            },
+            scale = scale,
+            size = spec.size,
+            q = q,
+            color = spec.color,
+            physical = spec.physical,
+            alpha = spec.alpha,
+            shadow = spec.shadow,
+            motion = spec.motion,
+        }
+        usedBases[spec.base] = true
+    end
+
+    return resolved, usedBases
+end
+
+local parts, usedBases = resolveParts()
+selection:Set({})
+
+local root = assert(world:CreateUnit("Folder", { Name = c.root }))
+root:SetParent(parentContainer)
+local mainRoot = parentContainer
+
+-- 未显式传入 skinId 时不写皮肤，使用组件默认皮肤。
+local skinId = c.skinId
+if skinId == "" then
+    skinId = nil
+end
+local useStaticOptimization = c.staticOptimization == true
+
+local function attr(key, value, valueType)
+    local kind = valueType or "Str"
+    root:AddAttribute(key, value, kind)
+    root:SetAttribute(key, value)
+end
+
+local baseCount = 0
+for _ in pairs(usedBases) do
+    baseCount = baseCount + 1
+end
+
+attr("SceneBuildState", "queued")
+attr("SceneBuildDone", 0, "Int")
+attr("SceneBuildTotal", #parts, "Int")
+attr("SceneBuildBaseCount", baseCount, "Int")
+attr("SceneBuildColliders", 0, "Int")
+attr("SceneBuildGeometryChecked", 0, "Int")
+attr("SceneBuildGeometrySkipped", 0, "Int")
+attr("SceneBuildVerified", 0, "Int")
+attr("SceneBuildError", "")
+
+local function guard()
+    assert(locateRoot() == root, "场景地图上下文已变化")
+end
+
+local function configure(unit, physical)
+    if skinId then
+        unit:SetProperty("SkinId", skinId)
+    end
+    unit:SetProperty("BodyType", 1)
+    unit:SetProperty("PhysicsActive", physical)
+    unit:SetProperty("CanCollide", physical)
+    unit:SetProperty("CanQuery", physical)
+    unit:SetProperty("CanTouch", false)
+    unit:SetProperty("CanTrigger", false)
+    unit:SetProperty("IsStaticOptimization", useStaticOptimization)
+end
+
+local function createOne(assetId, position)
+    local result = nil
+    for _, unit in ipairs(world:CreateAsset(assetId, vec(position))) do
+        if unit:GetUnitType() == "WorldUnit" then
+            assert(result == nil, "资源创建返回了多个 WorldUnit")
+            result = unit
+        end
+    end
+    return assert(result, "资源创建失败：" .. tostring(assetId))
+end
+
+local groups = {}
+local moving = {}
+local kinds = {}
+local units = {}
+
+local function kind(record)
+    local physical = record.physical == true
+    local key = table.concat({
+        record.preset or "",
+        record.mesh or "",
+        physical and "solid" or "decor",
+        skinId or "",
+        useStaticOptimization and "static" or "dynamic",
+    }, "|")
+
+    if kinds[key] then
+        return kinds[key]
+    end
+
+    local seed = createOne(record.preset, { 0, 0, 0 })
+    seed:SetName("SE_Seed_" .. key)
+    seed:SetParent(root)
+    configure(seed, physical)
+    local prefabId = assert(prefabs:CreatePrefabFromUnit(seed))
+    seed:Destroy()
+    kinds[key] = prefabId
+    return prefabId
+end
+
+local function parentFor(record)
+    if record.motion then
+        local name = "SE_Motion_" .. tostring(record.motion)
+        if moving[name] then
+            return moving[name]
+        end
+
+        local existing = mainRoot:FindFirstChild(name)
+        if existing then
+            moving[name] = existing
+            return existing
+        end
+
+        selection:Set({})
+        local motionRoot = assert(world:CreateUnit("WorldUnit", { Name = name }))
+        motionRoot:SetParent(mainRoot)
+        configure(motionRoot, false)
+        motionRoot:SetPosition(Vector3.New(0, 0, 0))
+        motionRoot:SetScale(Vector3.New(1, 1, 1))
+        motionRoot:SetRotation(Quaternion.New(0, 0, 0, 1))
+        motionRoot:SetProperty("ModelAlpha", 0)
+        motionRoot:SetProperty("CastShadow", false)
+        moving[name] = motionRoot
+        return motionRoot
+    end
+
+    local groupName = record.group or "SceneParts"
+    if not groups[groupName] then
+        local group = assert(world:CreateUnit("Folder", { Name = groupName }))
+        group:SetParent(root)
+        groups[groupName] = group
+    end
+    return groups[groupName]
+end
+
+task:Defer(function()
+    local ok, err = pcall(function()
+        guard()
+        attr("SceneBuildState", "building")
+        print("SCENE_BUILD_BEGIN", #parts)
+
+        for index, record in ipairs(parts) do
+            guard()
+            local container = parentFor(record)
+            local unit = createOne(kind(record), record.position)
+            local alpha = record.alpha or 1
+            local shadow = record.shadow ~= false
+
+            unit:SetName(record.name)
+            unit:SetParent(container)
+            unit:SetScale(vec(record.scale))
+            unit:SetRotation(quat(record.q))
+            if record.motion and record.physical then
+                unit:SetProperty("BodyType", 2)
+            end
+            unit:SetProperty("ModelColor1", record.color)
+            unit:SetProperty("ModelAlpha", alpha)
+            unit:SetProperty("CastShadow", shadow)
+
+            units[index] = unit
+            root:SetAttribute("SceneBuildDone", index)
+            if index % 10 == 0 then
+                task:Wait(0.2)
+            end
+            if index % 100 == 0 then
+                print("SCENE_BUILD_PROGRESS", index, #parts)
+            end
+        end
+
+        attr("SceneBuildState", "verifying")
+        local collisions = 0
+        local sizeChecked = 0
+        local sizeSkipped = 0
+
+        for index, record in ipairs(parts) do
+            guard()
+            local unit = assert(units[index])
+            local alpha = record.alpha or 1
+            local shadow = record.shadow ~= false
+            local physical = record.physical == true
+
+            assert(unit:GetName() == record.name, "名称不一致：" .. tostring(record.name))
+            assert(unit:GetProperty("RenderMeshId") == record.mesh, "网格不一致：" .. tostring(record.name))
+            if skinId then
+                assert(unit:GetProperty("SkinId") == skinId, "皮肤不一致：" .. tostring(record.name))
+            end
+            assert(unit:GetProperty("ModelColor1") == record.color, "颜色不一致：" .. tostring(record.name))
+            assert(math.abs(unit:GetProperty("ModelAlpha") - alpha) < 0.0002, "透明度不一致：" .. tostring(record.name))
+            assert(unit:GetProperty("CastShadow") == shadow, "投影不一致：" .. tostring(record.name))
+
+            local position = readXYZ(unit:GetPosition())
+            local scale = readXYZ(unit:GetScale())
+            local quaternion = unit:GetProperty("Rotation")
+            local rotation = readXYZ(quaternion)
+            rotation[4] = quaternion.w or quaternion.W or quaternion[4]
+
+            for axis = 1, 3 do
+                assert(math.abs(position[axis] - record.position[axis]) < 0.003, "位置不一致：" .. tostring(record.name))
+                assert(math.abs(scale[axis] - record.scale[axis]) < 0.0002 * math.max(1, record.scale[axis]), "缩放不一致：" .. tostring(record.name))
+            end
+
+            local okSize, actualSize = pcall(function()
+                return unit:GetProperty("Size")
+            end)
+            if okSize and actualSize then
+                local size = readXYZ(actualSize)
+                for axis = 1, 3 do
+                    local expected = record.size[axis]
+                    local tolerance = 0.01 * math.max(1, expected)
+                    assert(math.abs(size[axis] - expected) <= tolerance,
+                        "实际尺寸与摆放记录不一致：" .. tostring(record.name)
+                            .. "，期望 " .. tostring(expected) .. "，实际 " .. tostring(size[axis]))
+                end
+                sizeChecked = sizeChecked + 1
+            else
+                sizeSkipped = sizeSkipped + 1
+                print("SCENE_BUILD_SIZE_SKIPPED", record.name, tostring(actualSize))
+            end
+
+            local dot = 0
+            for axis = 1, 4 do
+                dot = dot + rotation[axis] * record.q[axis]
+            end
+            assert(math.abs(math.abs(dot) - 1) < 0.0001, "旋转不一致：" .. tostring(record.name))
+
+            for _, key in ipairs({ "PhysicsActive", "CanCollide", "CanQuery" }) do
+                assert(unit:GetProperty(key) == physical, "物理字段不一致 " .. key .. "：" .. tostring(record.name))
+            end
+
+            if physical then
+                local expectedBodyType = record.motion and 2 or 1
+                assert(unit:GetProperty("BodyType") == expectedBodyType, "物理类型不一致：" .. tostring(record.name))
+
+                local tries = 0
+                while debugService:GetUnitCollisionVolume(unit) <= 0 do
+                    tries = tries + 1
+                    assert(tries < 100, "缺少碰撞体：" .. tostring(record.name))
+                    task:Wait(0.2)
+                end
+                collisions = collisions + 1
+            end
+
+            if index % 20 == 0 then
+                task:Wait(0.1)
+            end
+        end
+
+        attr("SceneBuildColliders", collisions, "Int")
+        attr("SceneBuildGeometryChecked", sizeChecked, "Int")
+        attr("SceneBuildGeometrySkipped", sizeSkipped, "Int")
+        attr("SceneBuildVerified", #parts - sizeSkipped, "Int")
+
+        if c.spawn then
+            for _, unit in ipairs(world:GetDescendants()) do
+                if unit:GetUnitType() == "SpawnLocationUnit" then
+                    unit:SetPosition(vec(c.spawn))
+                    unit:SetProperty("ModelAlpha", 0)
+                end
+            end
+        end
+
+        if sizeSkipped == 0 then
+            attr("SceneBuildState", "complete")
+            print("SCENE_BUILD_VERIFIED", #parts, collisions, sizeChecked)
+        else
+            attr("SceneBuildState", "needs_visual_validation")
+            print("SCENE_BUILD_NEEDS_VISUAL", #parts, sizeSkipped)
+        end
+    end)
+
+    if not ok then
+        attr("SceneBuildError", tostring(err))
+        attr("SceneBuildState", "failed")
+        print("SCENE_BUILD_FAILED", tostring(err))
+    end
+end)
+
+return "SCENE_BUILD_STARTED"

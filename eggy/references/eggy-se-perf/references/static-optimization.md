@@ -19,22 +19,20 @@
 - **不可变**：运行时改位置 / 旋转 / 缩放 / 外观均不生效。
 - **仅运行时优化标记**：编辑器内该物体仍是完整 Unit，可正常编辑；此属性不影响编辑时行为。
 
-## 设置与验证（ CLI / EditorAPI ）
+## 设置与验证
 
-走命令栈，支持 Undo/Redo。直接设置即可，**级联由命令层自动处理**（见下节），无需手动逐个设置子物体。形式同场景编辑，详见 [eggy-se-editor-cli](../../eggy-se-editor-cli/SKILL.md)。
+走命令栈，支持 Undo/Redo。直接设置即可，**级联由命令层自动处理**（见下节），无需手动逐个设置子物体。
 
-```batch
-:: 定位 editor-cli（见 references/_shared/tooling.md）
-set "CLI=%USERPROFILE%\.eggitor\cli\editor-cli.exe"
+多实例环境在命令中显式加 `--editor-instance <目标实例>`。先确认地图身份，`status --json` 应返回 `running=true`、`editor_mode="se"`、`is_se_mode=true`、`edit_mode=true`、`in_game_runtime=false`、`editor_state="idle"`。用 `editor-unit search` 定位目标，核对名称、类型和层级；切图或重启试玩后重新查 UnitID。
 
-:: 设置（true 启用 / false 取消）
-%CLI% exec "editor:GetService('World'):FindFirstChild('<Name>'):SetProperty('IsStaticOptimization', true)"
-
-:: 读回验证（应返回 true）
-%CLI% exec "print(editor:GetService('World'):FindFirstChild('<Name>'):GetProperty('IsStaticOptimization', false))"
+```powershell
+$CLI = "$env:USERPROFILE\.eggitor\cli\editor-cli.exe"
+& $CLI editor-unit set-property <unit_id> IsStaticOptimization true --dry-run --json
+& $CLI editor-unit set-property <unit_id> IsStaticOptimization true --yes --json
+& $CLI editor-unit get-property <unit_id> IsStaticOptimization --json
 ```
 
-> 父子结构：逐个读回子物体，确认级联结果符合预期。
+> 预演核准作用范围后再执行。`true` 启用，`false` 取消；父子结构逐个回读受影响物体，确认级联结果符合预期。
 
 ## 级联行为（不对称，重要）
 
@@ -55,3 +53,5 @@ set "CLI=%USERPROFILE%\.eggitor\cli\editor-cli.exe"
 | 运行时按名/按树查找取不到 / 改属性无效（编辑时正常） | 被设 `IsStaticOptimization=true`，运行时非完整 Unit、不在父子树中 |
 | 取消某子物体的静态优化，结果父链全被取消 | `false` 向上级联所有祖先（不对称级联，符合预期） |
 | 设了静态优化但运行时无优化效果 | 目标是 `editable: false` 类型（地形 / 触发器），设置未生效 |
+
+先收集用户复现步骤，回读编辑态属性并检查父子链。如果要取消静态优化，预演前确认向上级联的范围。修复前明确验收标准，例如「该物件运行时能按名找到，交互恢复」。修复后用同一场景复现，读取 `$CLI log tail --level error` 或 `$CLI log grep <regex>`，按 `[level/platform]` 区分出错侧；CLI 不可用时从本轮 `log.txt` 尾部检查。没有报错不等于交互通过，必须实际验证交互。

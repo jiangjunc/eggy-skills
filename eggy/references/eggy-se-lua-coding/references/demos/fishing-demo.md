@@ -2,6 +2,8 @@
 
 一个完整的钓鱼小游戏：玩家进入钓鱼区域触发钓鱼，通过点击数字按钮的小游戏完成钓鱼获得金币，金币可在商店升级鱼竿/钓鱼等级以解锁更稀有的鱼。涵盖了触发器区域、RemoteEvent 双端通信、DataStore 存档、EUI 多界面管理、TimerService 定时器、TweenService 动画、特效播放、掉落权重抽奖等核心用法。
 
+> **本地模块说明**：`REUtil`、`Util`、`FXUtil`、`TeleportUtil`、`GameUI`、`MgrGameUI`、`MgrPlayerData`、`GameCfg` 等均为该模板工程的本地模块；`REUtil:GetRE`、`Util:WaitForChild`、`MgrGameUI:IsScreenOpen`、`GameUI:CreateSceneNode`、`GameCfg:GetLootRst` 等属于项目内封装，不是官方 API。
+
 ## 项目结构
 
 ```
@@ -592,11 +594,12 @@ local function DoCoinAnim(from, to)
 end
 
 function LocalFishEnter:Start()
-    local BtnFishEnter = _G.GameUI:GetNodeByName("BtnFishEnter")
-    local ScreenMain = _G.GameUI:GetNodeByName("ScreenMain")
+    local UIRoot = _G.GameUI:GetUIRoot()
+    local ScreenMain = UIRoot:FindFirstChild("ScreenMain")
+    local ScreenFishing = UIRoot:FindFirstChild("ScreenFishing")
+    local BtnFishEnter = ScreenMain:FindFirstChild("BtnFishEnter", true)
     ScreenMain.Visible = true
     ScreenMain.LocalZOrder = 0
-    local ScreenFishing = _G.GameUI:GetNodeByName("ScreenFishing")
     ScreenFishing.LocalZOrder = 10
 
     self.BtnFishEnter = BtnFishEnter

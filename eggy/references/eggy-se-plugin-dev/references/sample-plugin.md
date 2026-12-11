@@ -38,7 +38,7 @@ document.addEventListener('backendReady', function() {
 
 ---
 
-## 模式 2：跨 FS/SE 的只读调用
+## 模式 2：两类编辑器通用的只读调用
 
 ```javascript
 function getAllEuiNodes() {
@@ -60,7 +60,7 @@ function getAllEuiNodes() {
 **要点**：
 - 无参数 API 传空数组 `[]`
 - 返回数组结果用 `JSON.stringify` 展示
-- `get_all_eui_node_ids` 在本仓库 FS 与 SE 快照中都存在，仍应在目标版本验证
+- `get_all_eui_node_ids` 在本仓库的帧同步编辑器和状态同步编辑器 API 快照中都存在，仍应在目标版本验证
 
 ---
 
@@ -90,7 +90,7 @@ function callModeSpecificApi(mode, apiName, args, callback) {
 ```
 
 **要点**：
-- `create_obstacle` / `get_all_unit_ids` / `query_unit_ids` 是 FS 快照方法，在当前 SE 实例中为 `nil`
+- `create_obstacle` / `get_all_unit_ids` / `query_unit_ids` 是帧同步编辑器的快照方法，在当前状态同步编辑器实例中为 `nil`
 - UI 或配置必须先明确模式，再开放对应能力
 - 方法不在允许清单或运行时返回 `method not found` 时应停止，不自动换成同名猜测
 

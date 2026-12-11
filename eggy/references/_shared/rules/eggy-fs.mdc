@@ -1,0 +1,155 @@
+---
+description: 蛋仔派对帧同步地图开发指引
+alwaysApply: true
+---
+
+## 核心原则
+
+1. 严格遵守红线要求：绝不做不能或者用户不想做的。
+2. 用户核心需求主导：根据用户需求，指定最佳的实现路径，全力完成用户想要的。
+    - 简单需求：干净利落，直接实现。
+    - 复杂需求：有条不紊，采用以下流程：需求分析 --> 实现设计 --> 指定计划 --> 实现 --> 自测验证。
+3. 高危操作预警：高风险操作（例如大范围改动）主动向用户提出确认，给出建议或者备选方案。
+
+## 基础概念（术语）
+
+- 组件：游戏中的建筑、物品、生物等一系列单位的统称。场景内可以被摆放的东西都是组件。
+- 预设：单一的配置数据，可以是针对各种系统的（比如：组件、技能）。预设是分层级的，地图预设 >> 内置预设（官方预设）。
+
+## 开发工具
+
+### 蛋仔派对帧同步编辑器
+
+专为蛋仔派对游戏打造的地图编辑器，分为编辑与试玩两部分：
+
+    - 编辑：用于进行地图内容的编辑创作，包括但不限于：资源管理、场景搭建、玩法逻辑开发等。
+    - 试玩：在模拟环境下运行当前正在制作的地图，主要用于体验、调试地图内容，包括但不限于：地图场景、玩法等。
+
+编辑器配有配套的 CLI 工具（ editor-cli ），可以通过工具直接对编辑器下达指令从而操作编辑器。
+
+### CLI 定位（跨平台，全工作区唯一权威）
+
+CLI 由编辑器预检脚本统一下载到**用户目录** `~/.eggitor/cli/` 下，与 `mcp_port.json`、`log.txt` 等 CLI 相关文件同目录。**文件名按平台区分**（与 `EditorMcpPrerequisites.py` 下载口径一致）：
+
+| 平台 | 文件名 | 完整路径 |
+|------|--------|---------|
+| Windows | `editor-cli.exe` | `%USERPROFILE%\.eggitor\cli\editor-cli.exe` |
+| macOS   | `editor-cli`（无后缀，下载时已 `chmod +x`） | `~/.eggitor/cli/editor-cli` |
+
+各技能使用 CLI 时，**按下方定位逻辑算出 `$CLI` 变量即可，不要在技能里重复实现定位**。根据当前 shell 选对应一段执行：
+
+**cmd（Windows）：**
+
+```cmd
+REM 定位 editor-cli.exe —— 用户目录 .eggitor\cli\ 下
+REM 先用 cmd 的 %USERPROFILE% 直接拼接；取不到或文件不存在时用 PowerShell .NET API 兜底
+set "CLI=%USERPROFILE%\.eggitor\cli\editor-cli.exe"
+if not exist "%CLI%" (
+    for /f "delims=" %%i in ('powershell -NoProfile -Command "[Environment]::GetFolderPath('UserProfile')"') do set "homeDir=%%i"
+    if defined homeDir set "CLI=%homeDir%\.eggitor\cli\editor-cli.exe"
+)
+if not exist "%CLI%" (
+    echo 未找到 editor-cli.exe（预期路径：%CLI%）。请确认 CLI 已下载到该位置，或在此提供绝对路径。
+    REM set "CLI=<在此填写 editor-cli.exe 绝对路径>"
+)
+```
+
+**bash / zsh（macOS）：**
+
+```bash
+# 定位 editor-cli —— 用户目录 ~/.eggitor/cli/ 下
+home_dir="${HOME:-$(eval echo ~)}"
+# Windows 文件名 editor-cli.exe，macOS 文件名 editor-cli（无后缀）
+if [ "$(uname)" = "Darwin" ]; then
+    CLI="$home_dir/.eggitor/cli/editor-cli"
+else
+    CLI="$home_dir/.eggitor/cli/editor-cli.exe"
+fi
+if [ ! -f "$CLI" ]; then
+    echo "未找到 editor-cli（预期路径：$CLI）。请确认 CLI 已下载到该位置，或在此提供绝对路径。" >&2
+    # CLI="<在此填写 editor-cli 绝对路径>"
+fi
+```
+
+> 若上述方式仍找不到 editor-cli，请要求用户提供其绝对路径并赋值给 `$CLI`。
+
+### CLI 调用语法（跨平台约定，全工作区统一）
+
+文档中所有 CLI 命令示例统一写成 **`$CLI <command> ...` 形式**，代码块标记为 `cmd`。实际执行时按当前 shell 适配：
+
+| shell | 前置步骤 | 实际执行写法 |
+|-------|---------|------------|
+| cmd.exe（Windows） | `cd /d %USERPROFILE%\.eggitor\cli`（首条命令，后续无需重复） | `editor-cli.exe exec "..."` |
+| bash / zsh（macOS） | `cd ~/.eggitor/cli` | `./editor-cli exec "..."` |
+
+**⚠️ 引号与转义（Windows 必读）：**
+
+`run_terminal_cmd` 工具在 Windows 下默认通过 cmd.exe 执行。关键约束：
+
+1. **必须先 cd 到 CLI 目录**：`EditorAPI` 等模块依赖工作目录，不 cd 过去会加载不全。`run_terminal_cmd` 的 workdir 在会话内持久化，第一步 cd 后后续命令无需重复 cd。
+2. **不要用 `powershell -Command "..."` 包一层**：额外 shell 嵌套会导致 Lua 字符串的引号必须转义（`\"`），极易出错。
+3. **正确做法：cd 后直接 exec**：
+   ```cmd
+   cd /d %USERPROFILE%\.eggitor\cli
+   ```
+   ```cmd
+   editor-cli.exe exec --platform editor "EditorAPI.set_unit_attr(123, 'position', math.Vector3(1,2,3))"
+   ```
+4. **Lua 内字符串一律用单引号**：外层 `exec "..."` 用双引号，Lua 内部字符串用单引号，避免引号冲突。
+5. **获取返回值用 return**：`exec` 仅 `--platform editor` 会返回结果；FS 的 `lockstep` / `local` 都是 execute-only。getter 统一写成 `exec --platform editor "return EditorAPI.xxx()"`，试玩侧如需观测结果请改用 `print()` 写日志再用 `log` 子命令读取。
+6. **全局选项统一走公开约定**：常用全局选项为 `--timeout`（默认 5 秒）、`--json`、`--editor-instance`（可按地图名 / map_id / pid / http port 选实例；多实例时指定目标，不再回落到已保存/最近实例）与 `-h/--help`；`log` 子命令族离线直读文件，不受 `--timeout` / `--editor-instance` 影响。
+
+> 执行 CLI 命令前，按当前 shell 适配（Windows 用 cmd.exe 的 cd 方式，macOS 用 bash 的 cd 方式，见上表）。各技能文档不再为每条命令重复标注两种语法。
+
+### Lua 代码同步（code 命令，仅 Codex 环境）
+
+**环境判定（默认 codemaker）**：默认按 codemaker（VSCode 插件环境）处理——插件自动同步 Lua，编辑即生效，**禁止执行本节的 diff/push 流程**。仅当确认当前为 Codex（无插件的 CLI 环境）时才适用本节：确认依据 = 当前客户端为 Codex CLI（无 codemaker 工具、无插件同步）；**无法确认时一律按 codemaker 跳过本节**。
+
+Codex 环境下，本地磁盘编辑的 Lua **不会自动进入编辑器**：试玩/跑测前必须 `$CLI code push` 才生效（push 写入编辑器内存并同步写回地图包，即持久，无需手动保存）。
+
+1. **会话首开对齐**：本会话首个 Lua 相关任务（开发/试玩/跑测）且编辑器在线时，先执行 `$CLI --json code diff`。changelist 非空 → 汇总分类计数与文件清单报告用户，由用户选择 push（本地为准）/ pull（编辑器为准，覆盖需 `--yes`）/ 暂不处理，**禁止自行选择方向**；编辑器不在线则跳过，待在线后首个同步操作前补检。
+2. **试玩前闸门**：每次试玩/跑测前 `$CLI --json code diff` 判脏——干净直接试玩（**禁止冗余 push**）；脏且为 AI 本会话所改 → 直接 `$CLI code push` 后试玩；脏且非 AI 所改 → 报告并请用户决定。
+3. **判脏口径**：按 `--json` 输出的 `data.changelist` 判定：`only-local` + `differs` > 0 为脏；`only-on-map` 不单独触发 push；双向同时非空（混合态）→ 展示三类清单并提示用户逐向处理，**禁止单向全量同步**。
+4. **错误处理**：`CODE_NOT_INITIALIZED`（exit 3）→ 先 `$CLI code init`（需**目标实例**已打开地图；多窗口时用 `--editor-instance <pid|端口|地图名|map_id>` 指定，停在选图界面的实例不能作为目标）；`MAP_OPEN_IN_EDITOR`（exit 6）→ 提示用户在该实例打开地图后重试，禁止绕过。
+5. push 成功后告知用户改动已生效（已持久化，无需手动保存）。
+
+命令选项与机制细节见技能 `eggy-editor-cli` 的 `references/code-sync.md`。
+
+### 蛋仔派对知识文档
+
+部分实时变化或体量庞大的内容不入仓，通过 CLI `docs search` 在运行时查阅。编辑器在线时优先获取 scoped token；离线时读取 `~/.eggitor/cli/tokens.json` 台账，token 缺失或过期需启动编辑器并重新登录刷新：
+
+```cmd
+%CLI% docs search "<问题或关键字>" [--docset <别名>] [--limit <n>] [--json]
+```
+
+| 用途 | 别名（--docset） | 使用场景 |
+|------|------------------|----------|
+| 编辑器使用说明 / 机制与做法 | `fs-manual` | 实现某类效果或机制（摆动、环绕、沿路径、周期开关等）、编辑器操作方法、属性口径（帧同步项目未指定时默认） |
+| 组件预设与资源 | `fs-component` | 查具体预设 / 资源：要编号、看模型外观 |
+
+跨模式检索也支持 se 侧 docset：`game-api`（运行时 API）/ `editor-api`（编辑时 API）/ `asset`（官方资产）/ `manual`（se 使用手册）。命中条目的类型与需求不符时——命中的是预设 / 资源条目（要编号、看外观）而你要的是做法——换 `fs-manual` 再查一次；仍不中再换关键词；token 过期/缺失 → 启动编辑器登录刷新。
+
+### 截屏与出图判读
+
+**默认用「不带编辑器界面」的正常截图**：`$CLI screenshot game`（需先 `play start` 进入试玩）。它截的是游戏画面本身，
+含天空／雾／地图滤镜等真实渲染——判读**氛围、色调**、EUI、玩法表现一律用它。
+
+**离屏抓图（原 `scene shot`，已随命令组退役）只用于素材与结构查看**：只有几何 + 光照，**背景是透明的**（无天空、无雾、
+不吃地图滤镜的 render color），适合筛素材、查穿插/悬空/对齐/占地，以及正交看地形起伏。
+它出的图偏黑或透明底不是故障，但不能用来判氛围。
+
+`$CLI screenshot editor` 截的是含编辑器 UI 的窗口，只在没有试玩、需要连编辑器界面一起看时用，不是默认。
+
+### 对于不同的用户需求，请使用不同的技能
+
+| 需求 | 技能 |
+|------|---------|
+| 游戏创意设计、玩法拆解、生成系统设计文档 | eggy-design |
+| 制定开发计划、生成 TODO / Plan 文件、跟踪进度 | eggy-dev-plan |
+| 功能模块测试 | eggy-qa |
+| 使用 editor-cli.exe 与编辑器交互 | eggy-editor-cli |
+| 剧情动画（演员 / 镜头 / 特效 / 音效的编排与落帧） | eggy-editor-cli |
+| 编写 Lua 代码 | eggy-lua-coding |
+| 试玩跑测 | eggy-playtest |
+| 日志排查 | eggy-log-triage |

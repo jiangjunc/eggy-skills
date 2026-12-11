@@ -9,13 +9,39 @@ description: |
 
 ## CLI 配置
 
-CLI 位于用户目录 `~/.eggitor/cli/`（Windows `editor-cli.exe`、macOS `editor-cli`）。定位脚本与截屏通道选择统一见 [公共工具与环境](../_shared/tooling.md)，本文不再重复。
+editor-cli 由编辑器预检脚本统一下载到用户目录 `~/.eggitor/cli/` 下（Windows 文件名 `editor-cli.exe`、macOS 文件名 `editor-cli`）。根据当前 shell 选对应一段定位：
 
-后续命令中的 `$CLI` 均指该可执行文件。
+**cmd（Windows）：**
 
-> 若仍找不到 editor-cli，请要求用户提供其绝对路径并赋值给 `$CLI`。
+```cmd
+REM 定位 editor-cli.exe —— 用户目录 .eggitor\cli\ 下
+REM 先用 cmd 的 %USERPROFILE% 直接拼接；取不到或文件不存在时用 PowerShell .NET API 兜底
+set "CLI=%USERPROFILE%\.eggitor\cli\editor-cli.exe"
+if not exist "%CLI%" (
+    for /f "delims=" %%i in ('powershell -NoProfile -Command "[Environment]::GetFolderPath('UserProfile')"') do set "homeDir=%%i"
+    if defined homeDir set "CLI=%homeDir%\.eggitor\cli\editor-cli.exe"
+)
+if not exist "%CLI%" (
+    echo 未找到 editor-cli.exe（预期路径：%CLI%）。请确认 CLI 已下载到该位置，或在此提供绝对路径。
+    REM set "CLI=<在此填写 editor-cli.exe 绝对路径>"
+)
+```
 
-下方命令统一用 `$CLI <command> ...` 形式。
+**bash / zsh（macOS）：**
+
+```bash
+# 定位 editor-cli —— 用户目录 ~/.eggitor/cli/ 下
+home_dir="${HOME:-$(eval echo ~)}"
+CLI="$home_dir/.eggitor/cli/editor-cli"
+if [ ! -f "$CLI" ]; then
+    echo "未找到 editor-cli（预期路径：$CLI）。请确认 CLI 已下载到该位置，或在此提供绝对路径。" >&2
+    # CLI="<在此填写 editor-cli 绝对路径>"
+fi
+```
+
+> 若上述方式仍找不到 editor-cli，请要求用户提供其绝对路径并赋值给 `$CLI`。
+
+得到 `$CLI` 变量后，即可用于下方的 CLI 使用部分。命令示例统一用 `$CLI <command> ...` 形式。
 
 ## CLI 使用
 
@@ -59,14 +85,13 @@ $CLI [--timeout TIMEOUT] [--json] [--editor-instance <selector>] <command> [--op
 3. **功能路由**：根据需求选择对应的参考文档；需要补充 API 或编辑器说明时，优先使用 `$CLI docs search`：
    - **场景编辑**（组件查询/移动/旋转/缩放/创建/空间计算等）→ [场景编辑](references/editing/scene-editing.md)
    - **单位属性编辑**（属性读写 / 自定义 KV / 运动器 MotorList / 增删副本）→ [单位属性](references/editing/unit-attr-json.md) · [运动器 MotorList](references/editing/motor-overwrite.md)
-   - **UI 界面（EUI）** → [EUI 技能](references/features/eggy-editor-cli-eui/SKILL.md)；改已有界面时先按 [EUI 离线导出](../_shared/eui-export.md) 导一份结构快照
-   - **剧情动画（演员 / 镜头 / 特效 / 音效的编排与落帧）** → [剧情动画](references/features/eggy-editor-cli-montage/SKILL.md)
+   - **UI 界面（EUI）** → [EUI 技能](references/features/eggy-editor-cli-eui/SKILL.md)
    - **试玩控制** → [玩家控制](references/playtesting/player-control.md)
    - **编辑器状态** → [状态检测](references/state-awareness.md)
    - 上述文档未覆盖时：编辑器操作查 `fs-manual` / `fs-component`；API 细节查当前工作区提供的 `EggyEditorAPI.lua` / `EggyAPI.lua` 类型文件
 4. **编辑器状态确认**：检查编辑器是否处于正确的模式（编辑模式/试玩模式）
 5. **试玩状态确认**：`$CLI status` 确认 `In Game Runtime: True` 后，即可使用 `exec --platform lockstep` 直接执行运行时代码、操控玩家，并通过 `log` 子命令读取运行日志
-6. **试玩前判脏**：若当前工作区的 Lua 由编辑器插件自动同步（编辑即生效），跳过本步；否则每次试玩/跑测前执行 `$CLI --json code diff`——干净直接试玩；脏且为 AI 本会话所改则 `code push` 后试玩（完整约定见 [Lua 代码同步](references/code-sync.md)）
+6. **试玩前判脏（仅 Codex 环境）**：Codex 环境下每次试玩/跑测前 `$CLI --json code diff`——干净直接试玩；脏且为 AI 本会话所改则 `code push` 后试玩（完整约定见规则文件 `eggy-fs.mdc` 的《Lua 代码同步》一节）；codemaker（默认环境）跳过本步，不能确认是 Codex 同样跳过
 7. **获取返回值用 return**：只有 `exec --platform editor` 会返回结果；FS 的 `lockstep` / `local` 都是 execute-only。需要查看多值或调试时，用 `print()` / `EditorAPI.log()` 写日志，再用 `$CLI log ...` 读取（CLI 连不上时才退回读 log.txt）
 
 ## 通过 CLI 运行 Lua 代码
@@ -92,7 +117,7 @@ cd /d %USERPROFILE%\.eggitor\cli
 editor-cli.exe exec --platform editor "local udata = EditorAPI.get_scene_unit_data(uid); return udata.position"
 ```
 
-或分两步执行（当前工作目录在同一会话内保持）：
+或使用 `run_terminal_cmd` 分两步（workdir 持久化）：
 
 ```cmd
 cd /d %USERPROFILE%\.eggitor\cli
@@ -129,23 +154,9 @@ cd ~/.eggitor/cli
 | 停止试玩 | `$CLI play stop` |
 | 重启试玩 | `$CLI play restart` |
 
-### 截屏（先选通道）
-
-| 场景 | 通道 | 说明 |
-|---|---|---|
-| 试玩中看游戏画面（氛围 / 色调 / EUI / 玩法） | `$CLI screenshot game` | 引擎帧缓冲直读，锁屏 / 最小化 / 被遮挡也能出图；需先 `play start` |
-| 编辑态看编辑器窗口（含编辑器 UI） | `eggy-shot` | 系统窗口层抓取，最小化或被遮挡也能出图，不抢焦点 |
-| 只看编辑器里的某个面板（属性 / 资源 / 时间轴） | `eggy-shot --modules` 后 `--region <id>` | 只截那块区域，图小、判读准；布局特殊时写 `eggy-modules.ini` 或 `--rect` |
-| 需要录一段编辑操作过程 | `eggy-shot --record <路径>` | 原生 AVI；有 ffmpeg 出 MP4，也可 `--format seq` 出 PNG 序列 |
-| 只要画面、不想看到编辑器 UI | `$CLI screenshot offscreen` | 离屏渲染，无编辑器界面、无网格；**待 CLI 落地**，当前会报 `ARGUMENT_ERROR`，落地前用 `eggy-shot` 或 `screenshot game` |
-
-- 抓完先读 JSON 自述再解读图像：CLI 通道看 `capture.*` 与 `grid_drawn`，eggy-shot 看 `capture.*`。
-- 编辑器绘制物（空间标尺网格、坐标轴、选中描边）不是场景内容，不得据此下尺寸与对齐结论。
-- 工具用法与参数见 [eggy-shot](../eggy-shot/SKILL.md)；SE 线通道细节见 [截屏规范](../eggy-se-editor-cli/references/capture.md)。
-
 ### Lua 代码同步（code 命令组）
 
-**环境前提**：本地磁盘编辑的 Lua 只有进入编辑器内存后才会被执行。若工作区由编辑器插件自动同步（编辑即生效），本节整节跳过；否则试玩前必须 push（push 即持久）。
+**仅 Codex 环境适用**（默认环境为 codemaker，插件自动同步，无需本节命令；不能确认是 Codex 就不用本节）。Codex 环境下本地磁盘编辑的 Lua **不会自动进入编辑器**：试玩前必须 push 才生效（push 即持久）。
 
 | 场景 | 命令 | 说明 |
 |---|---|---|
@@ -155,14 +166,15 @@ cd ~/.eggitor/cli
 | 地图侧 → 本地 | `$CLI code pull` | 覆盖本地需 `--yes` |
 | 本地校验 | `$CLI code validate` | Lua 结构/编码/工程布局 |
 
-机制与判脏细节见 [Lua 代码同步](references/code-sync.md)。
+机制与判脏细节见 [Lua 代码同步](references/code-sync.md)；何时必须 diff/push 的硬约定见规则文件 `eggy-fs.mdc` 的《Lua 代码同步》一节。
 
 ### 常用子命令速查
 
 | 场景 | 命令 | 说明 |
 |---|---|---|
 | 游戏画面截图（**默认**） | `$CLI screenshot game` | 只截游戏画面本身，含天空/雾/滤镜；氛围、色调、EUI、玩法验证都用它（需先 `play start`） |
-| 编辑器窗口 / 面板截图、录屏 | `eggy-shot` | 系统窗口层抓取，窗口被遮挡/最小化也能出图；`--region` 截面板、`--record` 录屏；见 [eggy-shot](../eggy-shot/SKILL.md) |
+| 编辑器窗口截图 | `$CLI screenshot editor` | 含编辑器 UI、范围大；仅在没有试玩、需连编辑器界面一起看时用 |
+| 画面截图 | `$CLI screenshot editor` / `screenshot game` | 抓编辑器视口 / 试玩画面（判氛围与色调用 game）。原离屏 `scene shot` 已退役 |
 | 查看当前地图 | `$CLI map current` | 输出当前打开地图信息 |
 | 打开地图 | `$CLI map open <name>` | 按地图 name 打开，支持 draft / published |
 | 列出地图 | `$CLI map list` | 列出可访问地图 |
@@ -274,7 +286,7 @@ more +%before% log.txt
 - `$CLI docs search "<组件>" --docset fs-component --json`
 - 当前工作区提供的 `EggyEditorAPI.lua` 类型文件
 - [编辑模式场景编辑](references/editing/scene-editing.md)
-- [单位属性编辑（属性 / 自定义 KV / 生命周期 / motor-*）](references/editing/unit-attr-json.md) · [运动器 MotorList](references/editing/motor-overwrite.md)
+ - [单位属性编辑（属性 / 自定义 KV / 生命周期 / motor-*）](references/editing/unit-attr-json.md) · [运动器 MotorList](references/editing/motor-overwrite.md)
 
 ### 试玩模式
 
